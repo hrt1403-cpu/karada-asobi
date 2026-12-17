@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0; background: #FFF6DF; color: #24325F;
+  font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+button { font: inherit; }
+button:focus-visible, [role=button]:focus-visible { outline: 4px solid #3D8BFF; outline-offset: 3px; }
+.safe { padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.btn3d { transition: transform .08s, box-shadow .08s; box-shadow: 0 6px 0 rgba(36,50,95,.22); }
+.btn3d:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(36,50,95,.22); }
+.dots { background-image: radial-gradient(rgba(255,255,255,.55) 2px, transparent 2.5px); background-size: 22px 22px; }
+input[type=range] { accent-color: #3D8BFF; height: 32px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Japanese text here is written with spaces between phrases (wakachigaki): wrap only at those spaces */
+h1, h2, button, li, p, .jp { word-break: keep-all; overflow-wrap: anywhere; }

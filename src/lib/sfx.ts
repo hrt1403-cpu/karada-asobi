@@ -1,0 +1,54 @@
+// Small synthesized sound effects (WebAudio) — no audio files to load.
+let ctx: AudioContext | null = null
+let master: GainNode | null = null
+let vol = 0.8
+
+export function unlockAudio() {
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      ctx = new AC()
+      master = ctx.createGain()
+      master.gain.value = vol
+      master.connect(ctx.destination)
+    }
+    if (ctx.state === 'suspended') void ctx.resume()
+  } catch { /* audio unavailable */ }
+}
+
+export function setVolume(v: number) { vol = v; if (master) master.gain.value = v }
+
+function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', gain = 0.25, slideTo?: number) {
+  if (!ctx || !master) return
+  const t = ctx.currentTime + at
+  const o = ctx.createOscillator()
+  const g = ctx.createGain()
+  o.type = type
+  o.frequency.setValueAtTime(freq, t)
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.015)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  o.connect(g).connect(master)
+  o.start(t)
+  o.stop(t + dur + 0.02)
+}
+
+export const sfx = {
+  tap() { tone(660, 0, 0.08, 'triangle', 0.18) },
+  success() {
+    ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.07, 0.22, 'triangle', 0.22))
+    tone(2093, 0.3, 0.35, 'sine', 0.08)
+  },
+  sparkle() { [1568, 1976, 2349].forEach((f, i) => tone(f, i * 0.05, 0.15, 'sine', 0.07)) },
+  coin() { tone(988, 0, 0.07, 'square', 0.08); tone(1319, 0.07, 0.18, 'square', 0.08) },
+  retry() { tone(392, 0, 0.18, 'sine', 0.18, 330); tone(440, 0.16, 0.22, 'sine', 0.15) },
+  clap() { tone(1200, 0, 0.05, 'square', 0.05, 300) },
+  fanfare() {
+    const n = [523.25, 523.25, 523.25, 698.46, 880, 783.99, 1046.5]
+    const d = [0.12, 0.12, 0.12, 0.35, 0.2, 0.2, 0.6]
+    let t = 0
+    n.forEach((f, i) => { tone(f, t, d[i] + 0.05, 'triangle', 0.2); tone(f / 2, t, d[i] + 0.05, 'sine', 0.1); t += d[i] })
+  },
+  sticker() { tone(880, 0, 0.1, 'triangle', 0.2, 1760); tone(1760, 0.1, 0.25, 'sine', 0.1) },
+}

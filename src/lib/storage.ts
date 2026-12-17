@@ -1,0 +1,66 @@
+import type { ActionId, Lang } from '../data/actions'
+import type { Mode } from '../data/stages'
+
+export interface Settings {
+  volume: number // 0..1
+  voice: boolean
+  enVoice: string // voiceURI, '' = auto
+  jaVoice: string
+  rate: number
+  facing: 'user' | 'environment'
+  skeleton: boolean
+  sensitivity: 'easy' | 'normal'
+}
+
+export interface Mastery { c: number; m: number; last: number }
+
+export interface HistoryEntry { at: number; mode: Mode; stage: number; score: number; correct: number; misses: number }
+
+export interface SaveData {
+  v: 1
+  points: number
+  stickers: string[]
+  newStickers: string[]
+  unlocked: Record<Mode, number>
+  stars: Record<string, number> // `${mode}-${stage}` -> 1..3
+  mastery: Partial<Record<ActionId, Partial<Record<Lang, Mastery>>>>
+  plays: number
+  bestStreak: number
+  history: HistoryEntry[]
+  settings: Settings
+}
+
+const KEY = 'karada-asobi-v1'
+
+export const defaultSettings: Settings = {
+  volume: 0.8, voice: true, enVoice: '', jaVoice: '', rate: 0.9,
+  facing: 'user', skeleton: true, sensitivity: 'easy',
+}
+
+export function emptySave(): SaveData {
+  return {
+    v: 1, points: 0, stickers: [], newStickers: [], unlocked: { en: 1, ja: 1, mix: 1 }, stars: {},
+    mastery: {}, plays: 0, bestStreak: 0, history: [], settings: { ...defaultSettings },
+  }
+}
+
+export function load(): SaveData {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return emptySave()
+    const d = JSON.parse(raw)
+    const base = emptySave()
+    return { ...base, ...d, unlocked: { ...base.unlocked, ...d.unlocked }, settings: { ...base.settings, ...d.settings } }
+  } catch {
+    return emptySave()
+  }
+}
+
+export function persist(d: SaveData) {
+  try { localStorage.setItem(KEY, JSON.stringify(d)) } catch { /* storage unavailable: play continues without saving */ }
+}
+
+export function masteryScore(m?: Mastery) {
+  if (!m) return 0
+  return (m.c + 1) / (m.c + m.m * 1.5 + 2)
+}

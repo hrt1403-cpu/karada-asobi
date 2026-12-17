@@ -1,0 +1,26 @@
+// Original sticker artwork (simple SVG). Unearned stickers render as a grey silhouette.
+export function StickerIcon({ id, size = 72, locked = false }: { id: string; size?: number; locked?: boolean }) {
+  const c = (col: string) => (locked ? '#C9CBD6' : col)
+  const ink = locked ? '#B0B3C2' : '#24325F'
+  const art: Record<string, JSX.Element> = {
+    head: <g><circle cx="50" cy="52" r="30" fill={c('#FFD9BA')} /><path d="M22 46 q28 -44 56 0 q-12 -10 -28 -8 q-16 -2 -28 8z" fill={c('#5B3A29')} /><circle cx="40" cy="54" r="4" fill={ink} /><circle cx="60" cy="54" r="4" fill={ink} /><path d="M42 66 q8 7 16 0" stroke={ink} strokeWidth="3" fill="none" strokeLinecap="round" /></g>,
+    bear: <g><circle cx="26" cy="28" r="12" fill={c('#B7794A')} /><circle cx="74" cy="28" r="12" fill={c('#B7794A')} /><circle cx="50" cy="54" r="32" fill={c('#C98A55')} /><ellipse cx="50" cy="64" rx="15" ry="11" fill={c('#F3D9B8')} /><circle cx="39" cy="48" r="4" fill={ink} /><circle cx="61" cy="48" r="4" fill={ink} /><ellipse cx="50" cy="60" rx="5" ry="4" fill={ink} /></g>,
+    rabbit: <g><ellipse cx="38" cy="26" rx="9" ry="22" fill={c('#FFFFFF')} stroke={ink} strokeWidth="2" /><ellipse cx="62" cy="26" rx="9" ry="22" fill={c('#FFFFFF')} stroke={ink} strokeWidth="2" /><ellipse cx="38" cy="28" rx="4" ry="14" fill={c('#FFB3C4')} /><ellipse cx="62" cy="28" rx="4" ry="14" fill={c('#FFB3C4')} /><circle cx="50" cy="62" r="28" fill={c('#FFFFFF')} stroke={ink} strokeWidth="2" /><circle cx="41" cy="58" r="3.5" fill={ink} /><circle cx="59" cy="58" r="3.5" fill={ink} /><path d="M46 68 l4 3 l4 -3" stroke={ink} strokeWidth="2.5" fill="none" /></g>,
+    star: <path d="M50 10 L61 37 L90 38 L67 56 L75 85 L50 68 L25 85 L33 56 L10 38 L39 37 Z" fill={c('#FFC93C')} stroke={locked ? 'none' : '#E5A400'} strokeWidth="3" strokeLinejoin="round" />,
+    crown: <g><path d="M14 72 L18 30 L36 50 L50 22 L64 50 L82 30 L86 72 Z" fill={c('#FFC93C')} stroke={locked ? 'none' : '#E5A400'} strokeWidth="3" strokeLinejoin="round" /><rect x="14" y="70" width="72" height="12" rx="4" fill={c('#FF8A3D')} /><circle cx="50" cy="56" r="6" fill={c('#FF5E4D')} /></g>,
+    heart: <path d="M50 84 C20 62 10 46 18 32 C26 18 44 20 50 34 C56 20 74 18 82 32 C90 46 80 62 50 84 Z" fill={c('#FF5E7A')} />,
+    rainbow: <g fill="none" strokeWidth="9" strokeLinecap="round"><path d="M12 76 A38 38 0 0 1 88 76" stroke={c('#FF5E4D')} /><path d="M22 76 A28 28 0 0 1 78 76" stroke={c('#FFC93C')} /><path d="M32 76 A18 18 0 0 1 68 76" stroke={c('#22C3A6')} /></g>,
+    rocket: <g><path d="M50 8 C70 24 72 50 64 72 H36 C28 50 30 24 50 8 Z" fill={c('#E9EEF8')} stroke={ink} strokeWidth="2.5" /><circle cx="50" cy="38" r="9" fill={c('#3D8BFF')} stroke={ink} strokeWidth="2.5" /><path d="M36 60 L22 78 L36 74 Z M64 60 L78 78 L64 74 Z" fill={c('#FF5E4D')} /><path d="M42 74 Q50 96 58 74 Z" fill={c('#FFC93C')} /></g>,
+    sun: <g><g stroke={c('#FFB020')} strokeWidth="6" strokeLinecap="round">{[0, 45, 90, 135, 180, 225, 270, 315].map(a => <line key={a} x1="50" y1="12" x2="50" y2="22" transform={`rotate(${a} 50 50)`} />)}</g><circle cx="50" cy="50" r="22" fill={c('#FFC93C')} /><path d="M42 54 q8 7 16 0" stroke={ink} strokeWidth="3" fill="none" strokeLinecap="round" /><circle cx="42" cy="46" r="3" fill={ink} /><circle cx="58" cy="46" r="3" fill={ink} /></g>,
+    trophy: <g><path d="M30 16 H70 V40 C70 56 60 62 50 62 C40 62 30 56 30 40 Z" fill={c('#FFC93C')} /><path d="M30 22 H16 C16 40 26 44 32 44 M70 22 H84 C84 40 74 44 68 44" stroke={c('#E5A400')} strokeWidth="5" fill="none" /><rect x="44" y="60" width="12" height="14" fill={c('#E5A400')} /><rect x="32" y="74" width="36" height="10" rx="3" fill={c('#8B6CFF')} /></g>,
+    flower: <g>{[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx="50" cy="28" rx="13" ry="18" fill={c('#FF8FB8')} transform={`rotate(${a} 50 50)`} />)}<circle cx="50" cy="50" r="12" fill={c('#FFC93C')} /></g>,
+    medal: <g><path d="M34 8 L46 40 H54 L66 8 Z" fill={c('#3D8BFF')} /><circle cx="50" cy="62" r="24" fill={c('#FFC93C')} stroke={locked ? 'none' : '#E5A400'} strokeWidth="4" /><path d="M50 50 L54 59 L63 59 L56 65 L59 74 L50 68 L41 74 L44 65 L37 59 L46 59 Z" fill={c('#FFF4C2')} /></g>,
+  }
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
+      {!locked && <circle cx="50" cy="50" r="48" fill="#fff" opacity=".9" />}
+      {locked && <circle cx="50" cy="50" r="48" fill="#EEF0F6" />}
+      {art[id] ?? art.star}
+    </svg>
+  )
+}
