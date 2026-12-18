@@ -6,7 +6,8 @@ import { PRAISE_EN, PRAISE_JA, type Lang } from '../data/actions'
 import type { Mode } from '../data/stages'
 import { COLORS, NUMBERS, SHAPES, touchPrompt, wordLabel, type Word } from '../data/words'
 import * as THREE from 'three'
-import { burst, drawFloaters, drawParticles, easeOutBack, fitCanvas, HandCursors, pill, type Floater, type Particle } from '../lib/fx'
+import { burst, drawFloaters, drawParticles, easeOutBack, fitCanvas, pill, type Floater, type Particle } from '../lib/fx'
+import { HandTracker } from '../lib/handTrack'
 import { langFor, MINI_INFO, pickOther, saveMini, type MiniResult } from '../lib/mini'
 import { sfx } from '../lib/sfx'
 import { speak, stopSpeech } from '../lib/speech'
@@ -72,7 +73,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
   const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
   const S = useRef({
     i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', moles: [] as Mole[], parts: [] as Particle[], floats: [] as Floater[],
-    cursors: new HandCursors(), stage: null as Stage3D | null, hammers: new Map<string, { obj: THREE.Group; swingAt: number }>(), frame: null as Frame | null, startAt: 0, hinted: false, handSeen: 0,
+    cursors: new HandTracker(), stage: null as Stage3D | null, hammers: new Map<string, { obj: THREE.Group; swingAt: number }>(), frame: null as Frame | null, startAt: 0, hinted: false, handSeen: 0,
     score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
   })
   // test harness (dev server only): lets the browser test read where objects are
@@ -191,14 +192,15 @@ export function MoleGame({ mode }: { mode: Mode }) {
         }
         for (const m of st.moles) {
           if (m.state !== 'up' || now - m.born < 350) continue
-          const inside = hands.some(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r * 1.08)
+          // generous hit area (the whole sign + a margin); a quick bop is enough
+          const inside = hands.some(h => Math.hypot(h.x - m.x, h.y - m.y) < m.r * 1.4)
           m.dwell = inside ? m.dwell + dt : Math.max(0, m.dwell - dt * 2)
-          if (m.dwell >= 0.12) { hit(m, now); break }
+          if (m.dwell >= 0.07) { hit(m, now); break }
         }
       }
 
       const stage = st.stage
-      if (stage) { stage.resize(cw, ch); stage.tick(); stage.syncLayer() }
+      if (stage) stage.resize(cw, ch)
       for (const m of st.moles) {
         const t = now - m.born
         const r = m.r
@@ -224,7 +226,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
         }
         if (m.dwell > 0 && m.state === 'up') {
           g.strokeStyle = '#22C3A6'; g.lineWidth = 7
-          g.beginPath(); g.arc(m.x, m.y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.dwell / 0.12)); g.stroke()
+          g.beginPath(); g.arc(m.x, m.y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.dwell / 0.07)); g.stroke()
         }
         if ((m.state === 'miss' || m.state === 'hit') && st.i >= 0) {
           pill(g, wordLabel(m.w, plan[st.i].lang), m.x, m.y - r - 30, Math.max(18, r * 0.5), m.state === 'hit' ? '#FFC93C' : '#fff', '#24325F')
@@ -264,13 +266,19 @@ export function MoleGame({ mode }: { mode: Mode }) {
   useEffect(() => {
     const c = glRef.current
     if (!c) return
-    try { S.current.stage = new Stage3D(c, s.view !== 'camera' ? 'garden' : null) } catch { S.current.stage = null }
+    try {
+      const stage = new Stage3D(c, s.view !== 'camera' ? 'garden' : null)
+      stage.resize(c.clientWidth, c.clientHeight)
+      // build the models once and compile their shaders before play (no hitch when moles appear)
+      stage.precompile([makeIsland(), makeMole(), ...plan.flatMap(r => [r.target, ...r.others]).map(w => makeSign(w)), makeHammer()])
+      S.current.stage = stage
+    } catch { S.current.stage = null }
     const st = S.current
     let raf = 0
     const idle = () => {
       raf = requestAnimationFrame(idle)
       if (phaseRef.current === 'ready' || !st.stage) return
-      st.stage.resize(c.clientWidth, c.clientHeight); st.stage.tick(); st.stage.render()
+      st.stage.resize(c.clientWidth, c.clientHeight); st.stage.render()
     }
     raf = requestAnimationFrame(idle)
     return () => { cancelAnimationFrame(raf); st.stage?.dispose(); st.stage = null }

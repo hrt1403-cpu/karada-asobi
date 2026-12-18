@@ -2,7 +2,7 @@
 // SCREEN coordinates (mirrored like the preview), so games can hit-test objects drawn on screen.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
-import { Smoother, type LM } from './detect'
+import type { LM } from './detect'
 import { camErrorKind, loadPose, openCamera, type CamError } from './vision'
 
 export type CamPhase = 'intro' | 'loading' | 'error' | 'ready'
@@ -47,7 +47,6 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
   useEffect(() => {
     if (phase !== 'ready') return
     let raf = 0, lastVT = -1, nextAt = 0
-    const sm = new Smoother(0.6)
     const loop = () => {
       raf = requestAnimationFrame(loop)
       const now = performance.now()
@@ -62,10 +61,11 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
         lastVT = v.currentTime; vw = v.videoWidth; vh = v.videoHeight
         const t0 = performance.now()
         lm = poseRef.current.detectForVideo(v, t0).landmarks[0]
-        nextAt = now + Math.max(30, (performance.now() - t0) * 1.4)
+        // read as many camera frames as the device manages (up to 60/s): more samples = smoother, faster hands
+        nextAt = now + Math.max(10, (performance.now() - t0) * 1.1)
       }
       const cw = box.clientWidth, ch = box.clientHeight
-      const s = sm.push(lm)
+      const s = lm // raw: the hand tracker does its own adaptive smoothing (no added lag)
       const ah = ch - topInset
       const sc = Math.max(cw / vw, ah / vh), ox = (cw - vw * sc) / 2, oy = topInset + (ah - vh * sc) / 2
       const mirror = facing === 'user'
@@ -79,9 +79,11 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       if (s && s.length >= 29) {
         for (const [id, wr, ix] of [['L', 15, 19], ['R', 16, 20]] as const) {
           const w = P(wr), i = P(ix)
-          if (w.v < 0.3 || i.v < 0.3) continue
+          // low visibility threshold: during a fast swing the wrist is blurred but its position is still usable
+          if (w.v < 0.08) continue
           // a point just past the knuckles ≈ where the hand "touches" on screen
-          hands.push({ id, x: i.x + (i.x - w.x) * 0.35, y: i.y + (i.y - w.y) * 0.35 })
+          if (i.v >= 0.08) hands.push({ id, x: i.x + (i.x - w.x) * 0.35, y: i.y + (i.y - w.y) * 0.35 })
+          else hands.push({ id, x: w.x, y: w.y })
         }
         const a = P(11), b = P(12), n = P(0)
         if (a.v >= 0.5 && b.v >= 0.5) body = { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, S: Math.max(30, Math.hypot(a.x - b.x, a.y - b.y)), noseY: n.v >= 0.5 ? n.y : null }

@@ -6,9 +6,10 @@ import { PRAISE_EN, PRAISE_JA, type Lang } from '../data/actions'
 import type { Mode } from '../data/stages'
 import { FRUITS, slashPrompt, wordLabel, type Word } from '../data/words'
 import * as THREE from 'three'
-import { burst, drawFloaters, drawParticles, fitCanvas, HandCursors, pill, type Floater, type Particle } from '../lib/fx'
+import { burst, drawFloaters, drawParticles, fitCanvas, pill, type Floater, type Particle } from '../lib/fx'
+import { HandTracker } from '../lib/handTrack'
 import { Stage3D } from '../three/stage'
-import { makeFruit, splitFruit, updateHalf, type FruitModel, type Half } from '../three/fruits'
+import { acquireHalves, makeFruit, releaseHalves, updateHalf, warmFruits, type FruitModel, type Half } from '../three/fruits'
 import { makeKnife } from '../three/props'
 import { langFor, MINI_INFO, pickOther, saveMini, shuffle, type MiniResult } from '../lib/mini'
 import { sfx } from '../lib/sfx'
@@ -45,7 +46,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
   const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
   const S = useRef({
     i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', fruits: [] as Fruit[], parts: [] as Particle[], floats: [] as Floater[],
-    cursors: new HandCursors(), stage: null as Stage3D | null, knives: new Map<string, { obj: THREE.Group; ang: number }>(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0, swingHinted: false,
+    cursors: new HandTracker(), graceUntil: 0, stage: null as Stage3D | null, knives: new Map<string, { obj: THREE.Group; ang: number }>(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0, swingHinted: false,
     trails: new Map<string, { x: number; y: number; t: number }[]>(),
     score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
   })
@@ -130,7 +131,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
     const nLayer = new THREE.Vector3(Math.sin(ang), Math.cos(ang), 0) // screen y is down; layer y is up
     const nLocal = nLayer.clone().applyQuaternion(f.obj.quaternion.clone().invert())
     f.obj.removeFromParent()
-    f.halves = splitFruit(f.model, nLocal).map((h, k) => {
+    f.halves = acquireHalves(f.w.id, nLocal).map((h, k) => {
       const wrap = new THREE.Group()
       wrap.position.copy(f.obj.position); wrap.quaternion.copy(f.obj.quaternion); wrap.scale.copy(f.obj.scale)
       wrap.add(h.obj)
@@ -185,10 +186,11 @@ export function SlashGame({ mode }: { mode: Mode }) {
         if (st.handSeen > 0.8) begin()
       }
 
-      // hand trails over the last ~0.25 s. A SLASH = the arm really travels (not jitter while
-      // touching), fast, and the stroke goes THROUGH the fruit: it starts and ends outside it.
+      // hand trails (smoothed + predicted positions) over the last ~0.25 s.
+      // A SLASH = the hand is really swinging (fast, travelling) and its path crosses the fruit.
+      // Assist: the called fruit has a generous "magnet" radius; a resting hand never cuts (no speed).
       const bodyS = st.frame?.body?.S ?? cw * 0.22
-      const minSpeed = Math.max(450, bodyS * 3.5)
+      const minSpeed = Math.max(330, bodyS * 2.4)
       for (const h of hands) {
         const tr = st.trails.get(h.id) ?? []
         tr.push({ x: h.x, y: h.y, t: now })
@@ -199,6 +201,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
 
       // physics + cutting
       let targetAlive = false
+      st.fruits.sort((a, b) => Number(b.target) - Number(a.target)) // judge the called fruit first
       for (const f of st.fruits) {
         if (f.state === 'wait') { if (now >= f.launchAt) f.state = 'fly'; else continue }
         if (f.state === 'fly') {
@@ -207,9 +210,11 @@ export function SlashGame({ mode }: { mode: Mode }) {
           if (f.target) targetAlive = true
           if (f.y > ch + f.r * 1.2 && f.vy > 0) { f.state = 'gone'; continue }
           if (f.y > ch - 10) continue // not cuttable while still below the screen edge
+          // right after the called fruit is cut, the same swing doesn't count other fruits as mistakes
+          if (!f.target && now < st.graceUntil) continue
           for (const tr of st.trails.values()) {
-            const ang = slashThrough(tr, f, now, minSpeed, Math.max(f.r * 1.8, bodyS * 0.8))
-            if (ang !== null) { cut(f, ang, now); break }
+            const ang = slashThrough(tr, f, now, minSpeed, Math.max(f.r * 0.9, bodyS * 0.45), f.target ? 1.6 : 1.05)
+            if (ang !== null) { if (f.target) st.graceUntil = now + 400; cut(f, ang, now); break }
           }
           // resting a hand on a fruit does NOT cut it — after a moment, Kon shows how to slash
           if (f.state === 'fly') {
@@ -236,7 +241,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
 
       // 3D: fruits fly and spin; halves fall apart with their cut faces showing
       const stage = st.stage
-      if (stage) { stage.resize(cw, ch); stage.tick(); stage.syncLayer() }
+      if (stage) stage.resize(cw, ch)
       for (const f of st.fruits) {
         if (f.state === 'fly') {
           f.obj.visible = true
@@ -257,7 +262,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
             wrap.rotation.x += h.spin.x * dt; wrap.rotation.y += h.spin.y * dt; wrap.rotation.z += h.spin.z * dt
             updateHalf(h)
           }
-          if (e > 1.6) { f.state = 'gone'; for (const { wrap } of f.halves) wrap.removeFromParent(); f.halves = [] }
+          if (e > 1.6) { f.state = 'gone'; releaseHalves(f.w.id, f.halves.map(x => x.h)); for (const { wrap } of f.halves) wrap.removeFromParent(); f.halves = [] }
         } else if (f.state === 'gone') f.obj.removeFromParent()
       }
       // a 3D knife in each hand: it points the way the hand is moving
@@ -267,14 +272,10 @@ export function SlashGame({ mode }: { mode: Mode }) {
           seen.add(h.id)
           let k = st.knives.get(h.id)
           if (!k) { k = { obj: makeKnife(), ang: -0.6 }; stage.layer.add(k.obj); st.knives.set(h.id, k) }
-          const tr = st.trails.get(h.id)
-          if (tr && tr.length > 2) {
-            const a = tr[0], b = tr[tr.length - 1]
-            if (Math.hypot(b.x - a.x, b.y - a.y) > 30) {
-              const target = Math.atan2(-(b.y - a.y), b.x - a.x)
-              let d = target - k.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2
-              k.ang += d * 0.35
-            }
+          if (h.speed > 120) { // blade follows the direction of the swing
+            const target = Math.atan2(-h.vy, h.vx)
+            let d = target - k.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2
+            k.ang += d * 0.4
           }
           k.obj.visible = true
           k.obj.position.copy(stage.toPlay(h.x, h.y)).setZ(60)
@@ -307,13 +308,19 @@ export function SlashGame({ mode }: { mode: Mode }) {
   useEffect(() => {
     const c = glRef.current
     if (!c) return
-    try { S.current.stage = new Stage3D(c, s.view !== 'camera' ? 'sunset' : null) } catch { S.current.stage = null }
+    try {
+      const stage = new Stage3D(c, s.view !== 'camera' ? 'sunset' : null)
+      stage.resize(c.clientWidth, c.clientHeight)
+      // build every fruit + its cut halves and compile their shaders now (no hitch on the first cut)
+      stage.precompile([...warmFruits(FRUITS.map(f => f.id)), makeKnife()])
+      S.current.stage = stage
+    } catch { S.current.stage = null }
     const st = S.current
     let raf = 0
     const idle = () => { // draw the world while waiting for the camera
       raf = requestAnimationFrame(idle)
       if (phaseRef.current === 'ready' || !st.stage) return
-      st.stage.resize(c.clientWidth, c.clientHeight); st.stage.tick(); st.stage.render()
+      st.stage.resize(c.clientWidth, c.clientHeight); st.stage.render()
     }
     raf = requestAnimationFrame(idle)
     return () => { cancelAnimationFrame(raf); st.stage?.dispose(); st.stage = null }
@@ -331,29 +338,32 @@ export function SlashGame({ mode }: { mode: Mode }) {
 
 /**
  * Did this hand trail slash through the fruit? Returns the cut angle, or null.
- * Needs: enough travel (not jitter), enough speed, the stroke passing near the centre,
- * and starting AND ending outside the fruit (so touching or holding a hand on it never cuts).
+ * Needs: the hand travelled far enough and fast enough recently (a real swing, not jitter or a resting
+ * hand) and is still moving, and its path — measured against where the moving fruit was at each moment —
+ * passed within `reach` × radius of the fruit's centre.
  */
-function slashThrough(tr: { x: number; y: number; t: number }[], f: { r: number; hist: { x: number; y: number; t: number }[] }, now: number, minSpeed: number, minTravel: number): number | null {
+function slashThrough(trAll: { x: number; y: number; t: number }[], f: { r: number; hist: { x: number; y: number; t: number }[] }, now: number, minSpeed: number, minTravel: number, reach: number): number | null {
+  const tr = trAll.filter(p => now - p.t <= 220)
   if (tr.length < 2 || !f.hist.length) return null
   const a = tr[0], b = tr[tr.length - 1]
-  if (now - b.t > 60) return null // hand not currently tracked
-  const travel = Math.hypot(b.x - a.x, b.y - a.y)
-  const span = Math.max(0.001, (b.t - a.t) / 1000)
-  if (travel < minTravel || travel / span < minSpeed) return null
-  // hand path relative to the (moving) fruit: fruit position at each trail sample's time
+  if (now - b.t > 60) return null
   const at = (t: number) => {
     const h = f.hist
     if (t <= h[0].t) return h[0]
-    for (let k = 1; k < h.length; k++) if (h[k].t >= t) { const p = h[k - 1], q = h[k], u = (t - p.t) / Math.max(1e-6, q.t - p.t); return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u } }
+    for (let k = 1; k < h.length; k++) if (h[k].t >= t) { const p0 = h[k - 1], q = h[k], u = (t - p0.t) / Math.max(1e-6, q.t - p0.t); return { x: p0.x + (q.x - p0.x) * u, y: p0.y + (q.y - p0.y) * u } }
     return h[h.length - 1]
   }
-  const rel = tr.map(p => { const c = at(p.t); return { x: p.x - c.x, y: p.y - c.y } })
-  const r0 = rel[0], r1 = rel[rel.length - 1]
-  if (Math.hypot(r0.x, r0.y) < f.r * 0.9 || Math.hypot(r1.x, r1.y) < f.r * 0.9) return null
+  // everything is measured RELATIVE to the fruit: a hand that just follows / rests on a fruit isn't a swing
+  const rel = tr.map(q => { const c = at(q.t); return { x: q.x - c.x, y: q.y - c.y } })
+  const r0 = rel[0], r1 = rel[rel.length - 1], rp = rel[rel.length - 2]
+  const travel = Math.hypot(r1.x - r0.x, r1.y - r0.y)
+  const span = Math.max(0.016, (b.t - a.t) / 1000)
+  if (travel < minTravel || travel / span < minSpeed) return null
+  const pt = tr[tr.length - 2]
+  if (Math.hypot(r1.x - rp.x, r1.y - rp.y) / Math.max(0.008, (b.t - pt.t) / 1000) < minSpeed * 0.4) return null // swing has stopped
   let close = Infinity
   for (let k = 1; k < rel.length; k++) close = Math.min(close, segDist(0, 0, rel[k - 1].x, rel[k - 1].y, rel[k].x, rel[k].y))
-  return close < f.r * 0.85 ? Math.atan2(b.y - a.y, b.x - a.x) : null
+  return close < f.r * reach ? Math.atan2(b.y - a.y, b.x - a.x) : null
 }
 
 /** distance from point (px,py) to segment a-b */

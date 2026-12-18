@@ -101,7 +101,7 @@ export async function openCamera(facing: 'user' | 'environment'): Promise<MediaS
   try {
     return await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
+      video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60, max: 60 } }, // 60fps = less motion blur when swinging
     })
   } catch (e) {
     // some devices reject facingMode; retry with any camera

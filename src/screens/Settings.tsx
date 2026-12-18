@@ -74,10 +74,10 @@ export function Settings() {
           <Row label="使うカメラ">
             <Seg value={s.facing} opts={[['user', '前面'], ['environment', '背面']]} onChange={v => set('facing', v)} />
           </Row>
-          <Row label="プレイ画面">
-            <Seg value={s.view} opts={[['game', 'ゲームの世界'], ['camera', 'カメラ映像']]} onChange={v => set('view', v)} />
+          <Row label="ミニゲームの画面">
+            <Seg value={s.view} opts={[['game', '3Dの世界'], ['camera', 'カメラ映像']]} onChange={v => set('view', v)} />
           </Row>
-          <Row label="骨格の線を表示（カメラ映像のとき）">
+          <Row label="からだあそびで骨格の線を表示">
             <Seg value={s.skeleton ? 'on' : 'off'} opts={[['on', '表示'], ['off', '非表示']]} onChange={v => set('skeleton', v === 'on')} />
           </Row>
           <Row label="判定のきびしさ">

@@ -2,8 +2,12 @@
 import * as THREE from 'three'
 
 const V = (x: number, y: number) => new THREE.Vector2(x, y)
-const gloss = (color: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) =>
-  new THREE.MeshPhysicalMaterial({ color, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.25, ...o })
+// glossy look from low roughness + the scene's environment map (cheaper than clearcoat)
+const gloss = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> & Record<string, unknown> = {}) => {
+  const { clearcoat: _c, clearcoatRoughness: _r, sheen: _s, sheenColor: _sc, ...rest } = o as Record<string, unknown>
+  void _c; void _r; void _s; void _sc
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.28, ...(rest as Partial<THREE.MeshStandardMaterialParameters>) })
+}
 const matte = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o })
 
 function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, srgb = true) {
@@ -38,7 +42,7 @@ function stem(len = 0.35, color = 0x6b3e1e) {
 
 export interface FruitModel { group: THREE.Group; flesh: number; capR: number }
 
-export function makeFruit(id: string): FruitModel {
+function buildFruit(id: string): FruitModel {
   const g = new THREE.Group()
   let flesh = 0xfff3c4, capR = 0.92
   switch (id) {
@@ -141,6 +145,18 @@ export function makeFruit(id: string): FruitModel {
   return { group: g, flesh, capR }
 }
 
+// ---- templates: each fruit is modelled once; games get cheap clones sharing geometry + materials ----
+const templates = new Map<string, FruitModel>()
+export function fruitTemplate(id: string): FruitModel {
+  let t = templates.get(id)
+  if (!t) { t = buildFruit(id); templates.set(id, t) }
+  return t
+}
+export function makeFruit(id: string): FruitModel {
+  const t = fruitTemplate(id)
+  return { group: t.group.clone(true), flesh: t.flesh, capR: t.capR }
+}
+
 /**
  * Split a fruit into two halves along a plane (normal in the fruit's LOCAL space).
  * Each half clips its materials with a world-space plane that is updated every frame (updateHalf).
@@ -171,9 +187,43 @@ export function splitFruit(model: FruitModel, localNormal: THREE.Vector3): Half[
 
 const _m = new THREE.Matrix3(), _p = new THREE.Vector3()
 export function updateHalf(h: Half) {
-  h.obj.updateMatrixWorld(true)
+  ;(h.obj.parent ?? h.obj).updateMatrixWorld(true)
   _m.getNormalMatrix(h.obj.matrixWorld)
   const n = h.localN.clone().applyMatrix3(_m).normalize()
   _p.setFromMatrixPosition(h.obj.matrixWorld)
   h.plane.setFromNormalAndCoplanarPoint(n, _p) // keep the side the normal points to
+}
+
+// ---- pool of ready-made halves per fruit (materials with clipping planes already compiled) ----
+const pool = new Map<string, Half[][]>()
+const _z = new THREE.Vector3(0, 0, 1)
+/** Get a pair of halves for this fruit, cut along localNormal. Return it with releaseHalves(). */
+export function acquireHalves(id: string, localNormal: THREE.Vector3): Half[] {
+  const list = pool.get(id) ?? []
+  pool.set(id, list)
+  const pair = list.pop() ?? splitFruit(fruitTemplate(id), new THREE.Vector3(1, 0, 0))
+  pair.forEach((h, k) => {
+    h.localN.copy(localNormal).multiplyScalar(k === 0 ? 1 : -1).normalize()
+    const cap = h.obj.children[h.obj.children.length - 1]
+    cap.quaternion.setFromUnitVectors(_z, h.localN.clone().negate())
+    h.obj.rotation.set(0, 0, 0); h.obj.position.set(0, 0, 0)
+  })
+  return pair
+}
+export function releaseHalves(id: string, pair: Half[]) {
+  for (const h of pair) h.obj.removeFromParent()
+  pool.get(id)?.push(pair)
+}
+/** Pre-build halves so the first cut of each fruit never stalls; returns objects to precompile. */
+export function warmFruits(ids: string[]) {
+  const objs: THREE.Object3D[] = []
+  for (const id of ids) {
+    const t = fruitTemplate(id)
+    objs.push(t.group.clone(true))
+    const list = pool.get(id) ?? []
+    while (list.length < 2) list.push(splitFruit(t, new THREE.Vector3(1, 0, 0)))
+    pool.set(id, list)
+    for (const pair of list) for (const h of pair) { const w = new THREE.Group(); w.add(h.obj); objs.push(w) }
+  }
+  return objs
 }

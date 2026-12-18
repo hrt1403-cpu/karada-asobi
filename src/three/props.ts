@@ -4,10 +4,15 @@ import type { Word } from '../data/words'
 import { svgImage } from '../lib/art'
 
 const std = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })
-const phys = (color: number, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.7, ...o })
+const phys = (color: number, o: Partial<THREE.MeshStandardMaterialParameters> & Record<string, unknown> = {}) => {
+  const { clearcoat: _c, ...rest } = o as Record<string, unknown>; void _c
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.3, ...(rest as Partial<THREE.MeshStandardMaterialParameters>) })
+}
 
 /** Floating island: dirt cone, grass cap and a dark hole on top (unit radius). */
-export function makeIsland() {
+let islandT: THREE.Group | null = null
+export function makeIsland() { return (islandT ??= buildIsland()).clone(true) }
+function buildIsland() {
   const g = new THREE.Group()
   const dirt = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.35, 0.9, 9, 2), std(0x9a6b4f, { flatShading: true, roughness: 0.9 }))
   dirt.position.y = -0.5; g.add(dirt)
@@ -28,7 +33,9 @@ export function makeIsland() {
 }
 
 /** Mole (unit ≈ head radius 0.55) */
-export function makeMole() {
+let moleT: THREE.Group | null = null
+export function makeMole() { return (moleT ??= buildMole()).clone(true) }
+function buildMole() {
   const g = new THREE.Group()
   const fur = phys(0x8a5a3c, { roughness: 0.55, clearcoat: 0.2 })
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 28, 20), fur); body.scale.y = 1.15; g.add(body)
@@ -44,8 +51,14 @@ export function makeMole() {
   return g
 }
 
-/** Round sign showing a colour / number / shape, front faces +z. Radius 1. */
+/** Round sign showing a colour / number / shape, front faces +z. Radius 1. Cached per word. */
+const signT = new Map<string, THREE.Group>()
 export function makeSign(w: Word) {
+  let t = signT.get(w.id)
+  if (!t) { t = buildSign(w); signT.set(w.id, t) }
+  return t.clone(true)
+}
+function buildSign(w: Word) {
   const c = document.createElement('canvas'); c.width = c.height = 256
   const x = c.getContext('2d')!
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, 256, 256)
@@ -92,11 +105,11 @@ export function makeKnife() {
   const s = new THREE.Shape()
   s.moveTo(-0.9, -0.18); s.lineTo(0.9, -0.18); s.quadraticCurveTo(1.25, -0.12, 1.35, 0.22); s.lineTo(-0.9, 0.22); s.closePath()
   const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.03, bevelSegments: 2 }),
-    new THREE.MeshPhysicalMaterial({ color: 0xe8eef7, metalness: 1, roughness: 0.12, clearcoat: 1 }))
+    new THREE.MeshStandardMaterial({ color: 0xe8eef7, metalness: 1, roughness: 0.12 }))
   blade.position.z = -0.02; g.add(blade)
   const edge = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.04, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }))
   edge.position.set(0.15, -0.19, 0.01); g.add(edge)
-  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.16), new THREE.MeshPhysicalMaterial({ color: 0xc9a227, metalness: 1, roughness: 0.25 }))
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.16), new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 1, roughness: 0.25 }))
   guard.position.x = -0.95; g.add(guard)
   const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.85, 6, 12), phys(0x8a3b1e, { roughness: 0.4 }))
   handle.rotation.z = Math.PI / 2; handle.position.x = -1.55; g.add(handle)

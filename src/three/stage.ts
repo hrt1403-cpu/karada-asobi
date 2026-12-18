@@ -1,47 +1,46 @@
-// Three.js stage: a 3D "world" scene (sky, ground, trees…) plus a PLAY layer that is attached to the
-// camera and aligned with the screen, so 1 play-unit = 1 CSS pixel. Game logic keeps working in screen
-// pixels (hand positions come in pixels) while everything is rendered as real 3D.
+// Three.js stage. The 3D world (sky, ground, trees…) is rendered ONCE into an image used as the canvas
+// background ("baked backdrop"), so each frame only draws the few game objects. Game objects live in a
+// PLAY layer aligned with the screen: 1 unit = 1 CSS pixel, so game logic stays in screen pixels.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { buildWorld, type WorldKind, type WorldHandle } from './worlds'
+import { buildWorld, type WorldKind } from './worlds'
 
 export class Stage3D {
   renderer: THREE.WebGLRenderer
-  world = new THREE.Scene()
   play = new THREE.Scene()
   camera = new THREE.PerspectiveCamera(40, 1, 5, 12000)
-  /** children of this group live in screen pixels: x right, y DOWN converted by toPlay() */
   layer = new THREE.Group()
   cw = 1; ch = 1
-  private worldH: WorldHandle | null = null
-  private t0 = performance.now()
+  private kind: WorldKind | null
+  private canvas: HTMLCanvasElement
+  private dpr: number
+  private slow = 0
+  private lastT = 0
 
   constructor(canvas: HTMLCanvasElement, kind: WorldKind | null) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: kind === null, powerPreference: 'high-performance' })
-    this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1))
+    this.canvas = canvas
+    this.kind = kind
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+    this.dpr = Math.min(1.25, window.devicePixelRatio || 1)
+    this.renderer.setPixelRatio(this.dpr)
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
-    // Neutral tone mapping keeps fruit colours true (ACES washed reds out to pink)
     this.renderer.toneMapping = THREE.NeutralToneMapping
-    this.renderer.toneMappingExposure = 1.0
     this.renderer.localClippingEnabled = true
-    this.renderer.autoClear = false
-    if (kind === null) this.renderer.setClearColor(0x000000, 0)
+    this.renderer.setClearColor(0x000000, 0)
 
-    // the camera looks slightly down over the world; the play layer rides along in front of it
     this.camera.position.set(0, 230, 0)
     this.camera.rotation.x = kind === 'sunset' ? -0.05 : -0.14
-    this.world.add(this.camera)
-    if (kind) this.worldH = buildWorld(kind, this.world)
 
-    // play scene: own lights + a soft studio environment for glossy fruit / metal reflections
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this.play.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    this.play.environmentIntensity = 0.5
-    this.play.add(new THREE.HemisphereLight(0xffffff, 0x8fa37a, 1.2))
+    pmrem.dispose()
+    this.play.environmentIntensity = 0.55
+    this.play.add(new THREE.HemisphereLight(0xffffff, 0x8fa37a, 1.25))
     const sun = new THREE.DirectionalLight(0xfff1dc, 2.4)
     sun.position.set(-0.5, 1, 0.9)
     this.play.add(sun)
     this.play.add(this.layer)
+    this.layer.matrixAutoUpdate = false
   }
 
   resize(cw: number, ch: number) {
@@ -50,47 +49,63 @@ export class Stage3D {
     this.renderer.setSize(cw, ch, false)
     this.camera.aspect = cw / ch
     this.camera.updateProjectionMatrix()
-    // place the play layer where 1 unit = 1 px
+    this.camera.updateMatrixWorld()
     const d = ch / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))
-    this.layer.position.set(0, 0, -d)
-    this.layer.userData.d = d
+    this.layer.matrix.copy(this.camera.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, 0, -d))
+    this.layer.updateMatrixWorld(true)
+    this.bake()
   }
 
-  /** screen px -> play-layer coordinates */
+  /** Render the world once and use it as the canvas's CSS background. */
+  private bake() {
+    if (!this.kind) return
+    const world = new THREE.Scene()
+    world.add(this.camera)
+    buildWorld(this.kind, world)
+    this.renderer.setClearColor(0x000000, 1)
+    this.renderer.render(world, this.camera)
+    const url = this.canvas.toDataURL('image/jpeg', 0.9)
+    this.canvas.style.background = `url(${url}) center / 100% 100% no-repeat`
+    this.renderer.setClearColor(0x000000, 0)
+    world.remove(this.camera)
+    world.traverse(o => {
+      const m = o as THREE.Mesh
+      m.geometry?.dispose?.()
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined
+      for (const x of Array.isArray(mat) ? mat : mat ? [mat] : []) { (x as THREE.MeshStandardMaterial).map?.dispose(); x.dispose() }
+    })
+    ;(world.background as THREE.Texture | null)?.dispose?.()
+  }
+
   toPlay(x: number, y: number) { return new THREE.Vector3(x - this.cw / 2, this.ch / 2 - y, 0) }
 
-  /** Put the play layer in front of the camera (call before reading world matrices of play objects). */
-  syncLayer() {
-    this.camera.updateMatrixWorld()
-    const d = (this.layer.userData.d as number) ?? 1000
-    this.layer.matrixAutoUpdate = false
-    this.layer.matrix.copy(this.camera.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, 0, -d))
-    this.layer.matrixWorldNeedsUpdate = true
+  /** Compile shaders for these objects now, so nothing stalls the first time they appear (e.g. a cut). */
+  precompile(objs: THREE.Object3D[]) {
+    const tmp = new THREE.Group()
+    for (const o of objs) { tmp.add(o); o.visible = true }
+    tmp.position.set(0, 0, -100000)
+    this.layer.add(tmp)
     this.layer.updateMatrixWorld(true)
-  }
-
-  /** advance the world (camera sway, clouds); call once per frame before syncLayer()/render() */
-  tick() {
-    const t = (performance.now() - this.t0) / 1000
-    this.worldH?.tick(t, this.camera)
+    this.renderer.compile(this.play, this.camera)
+    this.layer.remove(tmp)
+    for (const o of objs) { tmp.remove(o); o.visible = false }
   }
 
   render() {
-    // the play layer must follow the camera (it is in another scene)
-    this.camera.updateMatrixWorld()
-    this.layer.matrixAutoUpdate = false
-    const d = (this.layer.userData.d as number) ?? 1000
-    this.layer.matrix.copy(this.camera.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, 0, -d))
-    this.layer.matrixWorldNeedsUpdate = true
+    // adaptive quality: if frames are consistently slow, drop the resolution a bit
+    const now = performance.now()
+    if (this.lastT) {
+      const dt = now - this.lastT
+      this.slow = dt > 24 ? this.slow + 1 : Math.max(0, this.slow - 1)
+      if (this.slow > 90 && this.dpr > 0.8) { this.dpr = Math.max(0.8, this.dpr - 0.2); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.cw, this.ch, false); this.slow = 0 }
+    }
+    this.lastT = now
     this.renderer.clear()
-    if (this.worldH) this.renderer.render(this.world, this.camera)
-    this.renderer.clearDepth()
     this.renderer.render(this.play, this.camera)
   }
 
   dispose() {
-    this.renderer.dispose()
-    this.world.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.() })
     this.play.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.() })
+    this.renderer.dispose()
   }
 }
