@@ -16,5 +16,7 @@ export const STICKERS: StickerDef[] = [
   { id: 'mole', name: 'もぐら', how: 'もぐらタッチを クリア' },
   { id: 'watermelon', name: 'すいか', how: 'ことばスラッシュを クリア' },
   { id: 'ball', name: 'ボール', how: 'シュートキーパーを クリア' },
+  { id: 'bubble', name: 'しゃぼんだま', how: 'あわ わりを クリア' },
+  { id: 'bat', name: 'バット', how: 'ホームランを クリア' },
   { id: 'note', name: 'おんぷ', how: 'リズムスターを クリア' },
 ]

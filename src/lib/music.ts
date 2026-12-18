@@ -21,7 +21,11 @@ export function sectionOf(bar: number): Section {
   return bar < 2 ? 'intro' : bar < 10 ? 'A' : bar < 18 ? 'B' : bar < 26 ? 'C' : 'outro'
 }
 
-export class Song {
+/** Anything the rhythm game can play: a clock (seconds since start), its beat length and total length. */
+export interface Playable { play(delay?: number): void; stop(): void; now(): number; readonly length: number; readonly beat: number }
+
+/** The original song “Starry Party”. */
+export class Song implements Playable {
   private bus: GainNode
   private noise: AudioBuffer
   start = 0
@@ -35,6 +39,7 @@ export class Song {
     this.noise = n
   }
   get length() { return BARS * 4 * BEAT }
+  get beat() { return BEAT }
   /** seconds since the song started (negative before it starts) */
   now() { return this.ctx.currentTime - this.start }
 

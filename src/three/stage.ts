@@ -28,8 +28,8 @@ export class Stage3D {
     this.renderer.localClippingEnabled = true
     this.renderer.setClearColor(0x000000, 0)
 
-    this.camera.position.set(0, 230, 0)
-    this.camera.rotation.x = kind === 'sunset' ? -0.05 : kind === 'concert' ? 0.06 : -0.14
+    this.camera.position.set(0, kind === 'ballpark' ? 260 : 230, 0)
+    this.camera.rotation.x = kind === 'sunset' ? -0.05 : kind === 'concert' ? 0.06 : kind === 'ballpark' ? -0.035 : -0.14
 
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this.play.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -84,6 +84,13 @@ export class Stage3D {
   toPlayAt(x: number, y: number, z: number) {
     const k = (this.d - z) / this.d
     return new THREE.Vector3((x - this.cw / 2) * k, (this.ch / 2 - y) * k, z)
+  }
+  /** play-layer point for a point of the baked WORLD (same camera), so objects can stand on the scenery at true size */
+  fromWorld(x: number, y: number, z: number) {
+    this.camera.updateMatrixWorld()
+    const v = new THREE.Vector3(x, y, z).applyMatrix4(this.camera.matrixWorldInverse)
+    v.z += this.d
+    return v
   }
   /** screen position (px) of a play-layer point, and how much it is scaled by distance */
   toScreen(v: THREE.Vector3) {

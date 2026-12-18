@@ -216,3 +216,110 @@ export function makeNote(color: number) {
   core.position.z = 0.25; g.add(core)
   return g
 }
+
+/** Soap bubble (radius 1): thin, iridescent, mostly transparent, with a bright highlight. Materials are shared per tint. */
+const bubbleMats = new Map<number, THREE.Material>()
+const bubbleGeo = new THREE.SphereGeometry(1, 40, 28)
+const hiGeo = new THREE.SphereGeometry(0.16, 12, 8)
+const hiMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })
+export function makeBubble(tint: number, unique = false) {
+  let m = unique ? undefined : bubbleMats.get(tint)
+  if (!m) {
+    m = new THREE.MeshPhysicalMaterial({
+      color: tint, transparent: true, opacity: 0.38, roughness: 0.04, metalness: 0, depthWrite: false,
+      iridescence: 1, iridescenceIOR: 1.3, iridescenceThicknessRange: [120, 700], envMapIntensity: 1.6,
+      emissive: tint, emissiveIntensity: 0.12, side: THREE.DoubleSide,
+    })
+    if (!unique) bubbleMats.set(tint, m)
+  }
+  const g = new THREE.Group()
+  const shell = new THREE.Mesh(bubbleGeo, m); shell.renderOrder = 2; g.add(shell)
+  const hi = new THREE.Mesh(hiGeo, hiMat); hi.position.set(-0.42, 0.45, 0.78); hi.scale.set(1.2, 0.7, 0.4); hi.renderOrder = 3; g.add(hi)
+  const hi2 = new THREE.Mesh(hiGeo, hiMat); hi2.position.set(0.5, -0.5, 0.7); hi2.scale.setScalar(0.45); hi2.renderOrder = 3; g.add(hi2)
+  g.userData.mat = m
+  return g
+}
+
+/** Baseball (radius 1) with red stitches; kinds: normal, fast (fiery), gold. */
+let baseTex: THREE.CanvasTexture | null = null
+export function makeBaseball(kind: 'normal' | 'fast' | 'curve' | 'gold' = 'normal') {
+  baseTex ??= (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256
+    const g = c.getContext('2d')!
+    g.fillStyle = '#fbf8f0'; g.fillRect(0, 0, 512, 256)
+    g.strokeStyle = '#d8323a'; g.lineWidth = 5
+    for (const off of [0, 256]) { // two seams as sine curves, with stitches
+      g.beginPath()
+      for (let x = 0; x <= 256; x += 4) { const y = 128 + Math.sin((x / 256) * Math.PI * 2) * 70 * (off ? -1 : 1); if (x === 0) g.moveTo(x + off, y); else g.lineTo(x + off, y) }
+      g.stroke()
+      for (let x = 6; x < 256; x += 14) {
+        const y = 128 + Math.sin((x / 256) * Math.PI * 2) * 70 * (off ? -1 : 1)
+        g.beginPath(); g.moveTo(x + off - 6, y - 7); g.lineTo(x + off + 6, y + 7); g.moveTo(x + off - 6, y + 7); g.lineTo(x + off + 6, y - 7); g.stroke()
+      }
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+  const mat = kind === 'gold'
+    ? new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: 0.22, emissive: 0x6a4000, emissiveIntensity: 0.5, map: baseTex })
+    : kind === 'fast'
+      ? new THREE.MeshStandardMaterial({ color: 0xffb080, roughness: 0.4, emissive: 0xff4a00, emissiveIntensity: 0.55, map: baseTex })
+      : kind === 'curve'
+        ? new THREE.MeshStandardMaterial({ color: 0xcfe6ff, roughness: 0.4, emissive: 0x2266ff, emissiveIntensity: 0.35, map: baseTex })
+        : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, map: baseTex })
+  return new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat)
+}
+
+/** Wooden bat; the grip end is at the origin and the bat points along +Y. Length ≈ 1. */
+let batT: THREE.Group | null = null
+export function makeBat() {
+  batT ??= (() => {
+    const g = new THREE.Group()
+    const wood = std(0xd9a066, { roughness: 0.35, metalness: 0.05 })
+    const pts: THREE.Vector2[] = []
+    const prof = [[0, 0.03], [0.02, 0.045], [0.05, 0.028], [0.35, 0.03], [0.6, 0.055], [0.85, 0.075], [0.97, 0.072], [1, 0]]
+    for (const [y, r] of prof) pts.push(new THREE.Vector2(r, y))
+    const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), wood); g.add(body)
+    const tape = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.22, 16), std(0x24325f, { roughness: 0.8 })); tape.position.y = 0.15; g.add(tape)
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), std(0x24325f)); knob.scale.y = 0.5; g.add(knob)
+    return g
+  })()
+  return batT.clone()
+}
+
+/** Bear pitcher with cap and glove. userData.arm is the throwing-arm pivot (rotate x), userData.knee the lifted leg. Height ≈ 2.6. */
+export function makePitcher() {
+  const g = new THREE.Group()
+  const fur = std(0xb7794a, { roughness: 0.7 }), shirt = std(0xffffff, { roughness: 0.6 }), red = std(0xe23b3b, { roughness: 0.5 }), dark = std(0x2b2b3a, { roughness: 0.3 }), navy = std(0x24325f, { roughness: 0.6 })
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.47, 0.5, 6, 14), shirt); body.position.y = 1.15; g.add(body)
+  const num = new THREE.Mesh(new THREE.CircleGeometry(0.2, 18), red); num.position.set(0, 1.22, 0.47); g.add(num)
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.08, 16), navy); belt.position.y = 0.82; g.add(belt)
+  const pants = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.47, 0.3, 14), shirt); pants.position.y = 0.68; g.add(pants)
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 18), fur); head.position.y = 1.95; g.add(head)
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), red); cap.position.y = 2.05; g.add(cap)
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 20, 1, false, -Math.PI / 2, Math.PI), red); brim.position.set(0, 2.06, 0.36); brim.scale.z = 1.3; g.add(brim)
+  for (const sd of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), fur); ear.position.set(sd * 0.36, 2.3, -0.05); g.add(ear)
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), dark); eye.position.set(sd * 0.16, 1.98, 0.43); g.add(eye)
+  }
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), std(0xf3d9b8)); muzzle.position.set(0, 1.85, 0.4); muzzle.scale.z = 0.6; g.add(muzzle)
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), dark); nose.position.set(0, 1.9, 0.52); g.add(nose)
+  // glove arm (screen left from the batter's view = pitcher's right)
+  const gArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.45, 4, 10), shirt); gArm.position.set(0.6, 1.25, 0.15); gArm.rotation.z = 0.9; g.add(gArm)
+  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), std(0x8a4b22, { roughness: 0.6 })); glove.position.set(0.82, 1.45, 0.3); glove.scale.set(1, 1.1, 0.6); g.add(glove)
+  // throwing arm pivots at the shoulder
+  const arm = new THREE.Group(); arm.position.set(-0.55, 1.45, 0)
+  const up = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.5, 4, 10), shirt); up.position.y = -0.3; arm.add(up)
+  const paw = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), fur); paw.position.y = -0.62; arm.add(paw)
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), std(0xffffff)); ball.position.set(0, -0.72, 0.05); arm.add(ball)
+  g.add(arm)
+  const legs: THREE.Group[] = []
+  for (const sd of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(sd * 0.2, 0.58, 0)
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.33, 4, 10), shirt); leg.position.y = -0.26; hip.add(leg)
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.38), dark); boot.position.set(0, -0.53, 0.07); hip.add(boot)
+    g.add(hip); legs.push(hip)
+  }
+  g.userData.arm = arm; g.userData.ball = ball; g.userData.knee = legs[1]
+  return g
+}

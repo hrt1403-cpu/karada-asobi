@@ -1,7 +1,7 @@
 // Stylised 3D backdrops: sky gradient, rolling ground, trees / bamboo, clouds, sun. Low-poly and cheap.
 import * as THREE from 'three'
 
-export type WorldKind = 'meadow' | 'garden' | 'sunset' | 'stadium' | 'concert'
+export type WorldKind = 'meadow' | 'garden' | 'sunset' | 'stadium' | 'concert' | 'ballpark'
 export interface WorldHandle { tick: (t: number, cam: THREE.Camera) => void }
 
 function skyTexture(stops: [number, string][]) {
@@ -84,6 +84,7 @@ function bamboo(h: number) {
 export function buildWorld(kind: WorldKind, scene: THREE.Scene): WorldHandle {
   if (kind === 'stadium') return buildStadium(scene)
   if (kind === 'concert') return buildConcert(scene)
+  if (kind === 'ballpark') return buildBallpark(scene)
   const sunset = kind === 'sunset'
   scene.background = skyTexture(sunset
     ? [[0, '#4B3BC8'], [0.45, '#C65BC7'], [0.7, '#FF7A8A'], [1, '#FFC46B']]
@@ -258,3 +259,90 @@ function buildConcert(scene: THREE.Scene): WorldHandle {
   }
   return { tick() {} }
 }
+
+/** Ballpark seen from home plate (60 units ≈ 1 m): striped outfield, dirt diamond, mound at 18 m,
+ *  outfield fence at ~100 m with distance marks, packed stands, scoreboard and light towers. */
+function buildBallpark(scene: THREE.Scene): WorldHandle {
+  scene.background = skyTexture([[0, '#2F7BE0'], [0.55, '#7CC3FF'], [1, '#E3F4FF']])
+  scene.fog = new THREE.Fog(0xbfe3ff, 6000, 14000)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x4f8a3a, 1.35))
+  const key = new THREE.DirectionalLight(0xfff2d8, 2.4); key.position.set(-0.5, 1.2, 0.6); scene.add(key)
+  const M = 60
+  const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h
+    draw(c.getContext('2d')!)
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+    return t
+  }
+  // grass with checker mowing
+  const grass = tex(512, 512, g => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#3fa346' : '#4dbb52'; g.fillRect(i * 64, j * 64, 64, 64) } })
+  grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.repeat.set(12, 12)
+  const field = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), new THREE.MeshStandardMaterial({ map: grass, roughness: 0.95 }))
+  field.rotation.x = -Math.PI / 2; field.position.z = -6000; scene.add(field)
+  const dirt = new THREE.MeshStandardMaterial({ color: 0xc98b55, roughness: 1 })
+  // infield dirt: a big rounded fan around the diamond
+  const fan = new THREE.Mesh(new THREE.CircleGeometry(29 * M, 64, Math.PI * 0.25, Math.PI * 0.5), dirt)
+  fan.rotation.x = -Math.PI / 2; fan.rotation.z = 0; fan.position.set(0, 1, 0)
+  fan.rotation.order = 'YXZ'; fan.rotation.y = 0; scene.add(fan)
+  // infield grass square (rotated 45°) on top of the dirt
+  const side = 27.4 * M
+  const inGrass = new THREE.Mesh(new THREE.PlaneGeometry(side * 0.78, side * 0.78), new THREE.MeshStandardMaterial({ map: grass, roughness: 0.95 }))
+  inGrass.rotation.x = -Math.PI / 2; inGrass.rotation.z = Math.PI / 4; inGrass.position.set(0, 2, -side * 0.7071); scene.add(inGrass)
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff })
+  // foul lines out to the fence
+  for (const sd of [-1, 1]) {
+    const len = 100 * M
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(14, len), white)
+    l.rotation.x = -Math.PI / 2; l.rotation.z = -sd * Math.PI / 4; l.position.set(sd * len / 2 * 0.7071, 3, -len / 2 * 0.7071); scene.add(l)
+  }
+  // bases and mound
+  const base = (x: number, z: number) => { const b = new THREE.Mesh(new THREE.BoxGeometry(46, 10, 46), std2(0xffffff)); b.position.set(x, 5, z); b.rotation.y = Math.PI / 4; scene.add(b) }
+  base(side * 0.7071, -side * 0.7071); base(-side * 0.7071, -side * 0.7071); base(0, -side * 1.414)
+  const mound = new THREE.Mesh(new THREE.CylinderGeometry(2.3 * M, 2.6 * M, 22, 40), dirt); mound.position.set(0, 8, -18.4 * M); scene.add(mound)
+  const rubber = new THREE.Mesh(new THREE.BoxGeometry(60, 8, 15), std2(0xffffff)); rubber.position.set(0, 21, -18.4 * M); scene.add(rubber)
+  // outfield fence: an arc at ~100 m with yellow top and distance marks
+  const R = 100 * M
+  const wallTex = tex(2048, 128, g => {
+    g.fillStyle = '#1f6f4a'; g.fillRect(0, 0, 2048, 128); g.fillStyle = '#ffd23c'; g.fillRect(0, 0, 2048, 12)
+    g.fillStyle = '#ffffff'; g.font = '900 64px sans-serif'; g.textAlign = 'center'
+    ;[['90', 160], ['100', 1024], ['90', 1888], ['95', 590], ['95', 1458]].forEach(([t, x]) => g.fillText(String(t), Number(x), 96))
+  })
+  wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.x = -1 // inside of the cylinder: unmirror the numbers
+  const fence = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 260, 96, 1, true, -Math.PI * 0.25, Math.PI * 0.5), new THREE.MeshStandardMaterial({ map: wallTex, side: THREE.BackSide, roughness: 0.8 }))
+  fence.position.set(0, 130, 0); fence.rotation.y = Math.PI; scene.add(fence)
+  // stands behind the fence: crowd texture on a tilted ring
+  const crowd = tex(2048, 256, g => {
+    g.fillStyle = '#26315e'; g.fillRect(0, 0, 2048, 256)
+    const cols = ['#ff5e4d', '#ffc93c', '#ffffff', '#3d8bff', '#22c3a6', '#ff8fb8', '#8b6cff']
+    for (let y = 6; y < 256; y += 13) for (let x = 4 + (y % 2) * 6; x < 2048; x += 12) { g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; g.beginPath(); g.arc(x, y, 4.2, 0, Math.PI * 2); g.fill() }
+  })
+  crowd.wrapS = THREE.RepeatWrapping; crowd.repeat.x = -1
+  const stands = new THREE.Mesh(new THREE.CylinderGeometry(R + 1500, R + 300, 950, 96, 1, true, -Math.PI * 0.3, Math.PI * 0.6), new THREE.MeshStandardMaterial({ map: crowd, side: THREE.BackSide, roughness: 1 }))
+  stands.position.set(0, 600, 0); stands.rotation.y = Math.PI; scene.add(stands)
+  // scoreboard in centre field
+  const sbTex = tex(1024, 512, g => {
+    g.fillStyle = '#10183a'; g.fillRect(0, 0, 1024, 512); g.strokeStyle = '#ffd23c'; g.lineWidth = 16; g.strokeRect(8, 8, 1008, 496)
+    g.fillStyle = '#ffd23c'; g.font = '900 120px sans-serif'; g.textAlign = 'center'; g.fillText('BEAR PARK', 512, 200)
+    g.fillStyle = '#ffffff'; g.font = '900 96px sans-serif'; g.fillText('くま スタジアム', 512, 360)
+    for (let i = 0; i < 24; i++) { g.fillStyle = ['#ff5e4d', '#3d8bff', '#22c3a6', '#ffd23c'][i % 4]; g.beginPath(); g.arc(60 + i * 39, 440, 12, 0, Math.PI * 2); g.fill() }
+  })
+  const sb = new THREE.Mesh(new THREE.BoxGeometry(2400, 1100, 80), [std2(0x222a4a), std2(0x222a4a), std2(0x222a4a), std2(0x222a4a), new THREE.MeshBasicMaterial({ map: sbTex }), std2(0x222a4a)])
+  sb.position.set(0, 1650, -R - 2000); scene.add(sb)
+  for (const sd of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(120, 1200, 120), std2(0x9aa3b5)); leg.position.set(sd * 900, 600, -R - 2000); scene.add(leg) }
+  // light towers
+  for (const sd of [-1, 1]) {
+    const x = sd * 4600, z = -R * 0.72
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(40, 60, 3600, 8), std2(0x9aa3b5)); pole.position.set(x, 1800, z); scene.add(pole)
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(800, 380, 60), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6d0, emissiveIntensity: 2 })); lamp.position.set(x, 3700, z); lamp.lookAt(0, 0, 0); scene.add(lamp)
+  }
+  // flags on the stands
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI * 0.22 + i * (Math.PI * 0.44 / 8)
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(220, 140), std2([0xff5e4d, 0xffd23c, 0x3d8bff][i % 3]))
+    f.position.set(Math.sin(a) * (R + 1600), 1250, -Math.cos(a) * (R + 1600)); f.lookAt(0, 1250, 0); scene.add(f)
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 500, 6), std2(0xdddddd)); p.position.set(f.position.x, 1100, f.position.z); scene.add(p)
+  }
+  for (let i = 0; i < 7; i++) { const c = cloud(); c.position.set(-6000 + i * 2000 + Math.random() * 600, 3200 + Math.random() * 900, -11000); c.scale.setScalar(3); scene.add(c) }
+  return { tick() {} }
+}
+const std2 = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 })

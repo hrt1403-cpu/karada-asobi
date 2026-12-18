@@ -74,8 +74,8 @@ export function MiniResult({ result: r }: { result: R }) {
           )}
         </div>
         <div className="mt-4 grid w-full grid-cols-2 gap-3 pb-4">
-          <BigButton onClick={() => go({ name: r.game, mode: r.mode, run: Date.now() })} color="#24325F" className="text-xl">もういちど</BigButton>
-          <BigButton onClick={() => go({ name: r.newStickers.length ? 'stickers' : 'minis' })} color="rgba(255,255,255,.25)" className="text-xl">{r.newStickers.length ? 'シールちょう' : 'ミニゲーム'}</BigButton>
+          <BigButton onClick={() => go(r.game === 'rhythm' ? { name: 'rhythm', mode: r.mode, run: Date.now(), song: r.song ?? 'starry' } : { name: r.game, mode: r.mode, run: Date.now() })} color="#24325F" className="text-xl">もういちど</BigButton>
+          <BigButton onClick={() => go(r.newStickers.length ? { name: 'stickers' } : r.game === 'rhythm' ? { name: 'songs', mode: r.mode } : { name: 'minis' })} color="rgba(255,255,255,.25)" className="text-xl">{r.newStickers.length ? 'シールちょう' : r.game === 'rhythm' ? 'ほかの きょく' : 'ミニゲーム'}</BigButton>
         </div>
       </div>
     </div>

@@ -23,6 +23,20 @@ function Art({ id }: { id: MiniId }) {
       </svg>
     </div>
   )
+  if (id === 'bubble') return (
+    <div className="relative h-[92px] w-[92px] rounded-2xl" style={{ background: 'linear-gradient(#8DD3FF,#E6F7FF)' }}>
+      {[[46, 50, 30, '#3D8BFF'], [20, 22, 14, '#FF4DA6'], [74, 20, 12, '#22C55E'], [76, 74, 10, '#FFC83A']].map(([x, y, r, col], i) => (
+        <span key={i} className="absolute rounded-full border-[3px]" style={{ left: Number(x) - Number(r), top: Number(y) - Number(r), width: Number(r) * 2, height: Number(r) * 2, borderColor: String(col), background: `radial-gradient(circle at 32% 30%, #fff 0 12%, ${col}33 40%, ${col}66)` }} />
+      ))}
+    </div>
+  )
+  if (id === 'homerun') return (
+    <div className="relative h-[92px] w-[92px] overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(#5FB0FF 0 55%, #4DBB52 55%)' }}>
+      <div className="absolute bottom-0 left-1/2 h-8 w-16 -translate-x-1/2 rounded-t-full bg-[#C98B55]" />
+      <div className="absolute left-3 top-12 h-3 w-[70px] origin-left -rotate-[38deg] rounded-full bg-[#D9A066] shadow" />
+      <div className="absolute right-3 top-3 h-6 w-6 rounded-full border-2 border-[#E23B3B] bg-white" />
+    </div>
+  )
   if (id === 'keeper') return (
     <div className="relative h-[92px] w-[92px]">
       <div className="absolute inset-x-1 top-1 h-[70px] rounded-t-lg border-[5px] border-b-0 border-white" style={{ backgroundImage: 'repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 10px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 10px)' }} />
@@ -67,7 +81,7 @@ export function MiniSelect() {
             const info = MINI_INFO[id]
             return (
               <motion.button key={id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}
-                onClick={() => { tapFx(); go({ name: id, mode, run: Date.now() }) }}
+                onClick={() => { tapFx(); go(id === 'rhythm' ? { name: 'songs', mode } : { name: id, mode, run: Date.now() }) }}
                 className="btn3d flex items-center gap-4 rounded-[30px] bg-white p-4 text-left text-ink">
                 <div className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-[24px]" style={{ background: info.color + '22' }}><Art id={id} /></div>
                 <div className="min-w-0">

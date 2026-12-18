@@ -3,10 +3,10 @@ import type { Mode } from '../data/stages'
 import type { Word } from '../data/words'
 import type { SaveData } from './storage'
 
-export type MiniId = 'mole' | 'slash' | 'keeper' | 'rhythm'
+export type MiniId = 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
 
 export interface MiniResult {
-  game: MiniId; mode: Mode; score: number; correct: number; misses: number; total: number
+  game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
   learned: { word: Word; lang: Lang }[]; newStickers: string[]; best: number; newRecord: boolean; stars: number
 }
 
@@ -14,6 +14,8 @@ export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: stri
   mole: { title: 'ことば もぐらタッチ', sub: 'いわれた もぐらを タッチ！ いろ・かず・かたち', color: '#22A06B', sticker: 'mole' },
   keeper: { title: 'シュート キーパー', sub: '60びょうで つぎつぎ とんでくる シュートを てで とめよう！', color: '#1F8A4C', sticker: 'ball' },
   rhythm: { title: 'リズム スター', sub: 'おんがくに あわせて とんでくる ほしを キャッチ！', color: '#7C3AED', sticker: 'note' },
+  homerun: { title: 'ホームラン', sub: 'くまの ピッチャーの ボールを バットで かっとばせ！', color: '#E23B3B', sticker: 'bat' },
+  bubble: { title: 'あわ わり', sub: 'ふわふわ しゃぼんだまを タッチで わろう！ いろの ミッションも', color: '#3D8BFF', sticker: 'bubble' },
   slash: { title: 'ことば スラッシュ', sub: '60びょうで くだものを きりまくれ！ きんの りんごは 50てん！', color: '#FF5E4D', sticker: 'watermelon' },
 }
 

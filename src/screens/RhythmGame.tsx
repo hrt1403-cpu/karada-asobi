@@ -10,7 +10,8 @@ import type { Mode } from '../data/stages'
 import { burst, drawFloaters, drawParticles, fitCanvas, type Floater, type Particle } from '../lib/fx'
 import { HandTracker } from '../lib/handTrack'
 import { MINI_INFO, saveMini, type MiniResult } from '../lib/mini'
-import { BEAT, buildChart, Song } from '../lib/music'
+import type { Playable } from '../lib/music'
+import { chartFor, makeSong, SONGS } from '../lib/songs'
 import { audioOut } from '../lib/sfx'
 import { useCameraPose, type Frame } from '../lib/useCameraPose'
 import { makeNote } from '../three/props'
@@ -32,7 +33,8 @@ interface N {
   obj: THREE.Group | null; target: { x: number; y: number }; from: { x: number; y: number }; doneAt: number
 }
 
-export function RhythmGame({ mode }: { mode: Mode }) {
+export function RhythmGame({ mode, song: songId }: { mode: Mode; song: string }) {
+  const def = SONGS.find(x => x.id === songId) ?? SONGS[0]
   const { save, update, go } = useStore()
   const s = save.settings
   const en = mode !== 'ja'
@@ -40,8 +42,8 @@ export function RhythmGame({ mode }: { mode: Mode }) {
   const glRef = useRef<HTMLCanvasElement>(null)
   const [ui, setUi] = useState({ score: 0, left: 1, total: 1, mood: 'idle' as Mood, bubble: '', bounce: 0, waiting: true, combo: 0 })
   const S = useRef({
-    phase: 'wait' as 'wait' | 'play' | 'end' | 'done', song: null as Song | null, perfStart: 0, handSeen: 0,
-    notes: buildChart().map(n => ({ ...n, state: 'wait', obj: null, target: { x: 0, y: 0 }, from: { x: 0, y: 0 }, doneAt: 0 })) as N[],
+    phase: 'wait' as 'wait' | 'play' | 'end' | 'done', song: null as Playable | null, perfStart: 0, handSeen: 0,
+    notes: chartFor(def).map(n => ({ ...n, state: 'wait', obj: null, target: { x: 0, y: 0 }, from: { x: 0, y: 0 }, doneAt: 0 })) as N[],
     cursors: new HandTracker(), frame: null as Frame | null, stage: null as Stage3D | null, r: 40,
     score: 0, combo: 0, maxCombo: 0, counts: { perfect: 0, great: 0, good: 0, miss: 0 }, parts: [] as Particle[], floats: [] as Floater[], lastSec: -1,
   })
@@ -51,7 +53,8 @@ export function RhythmGame({ mode }: { mode: Mode }) {
 
   /** song clock (seconds); falls back to the page clock if audio is unavailable */
   const clock = () => { const st = S.current; return st.song ? st.song.now() : (performance.now() - st.perfStart) / 1000 }
-  const songLen = () => (S.current.song?.length ?? 28 * 4 * BEAT)
+  const BEAT = 60 / def.bpm
+  const songLen = () => (S.current.song?.length ?? 64)
 
   const finish = useCallback(() => {
     const st = S.current
@@ -63,18 +66,22 @@ export function RhythmGame({ mode }: { mode: Mode }) {
     let result!: MiniResult
     update(d => {
       const r = saveMini(d, 'rhythm', st.score, st.counts.miss)
-      result = { game: 'rhythm', mode, score: st.score, correct: hits, misses: st.counts.miss, total: st.notes.length, learned: [], newStickers: r.earned, best: r.best, newRecord: r.newRecord, stars: acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : 1 }
+      // best score per song
+      const key = `rhythm-${def.id}`, prev = d.miniBest?.[key] ?? 0
+      r.next.miniBest = { ...(r.next.miniBest ?? {}), [key]: Math.max(prev, st.score) }
+      r.best = Math.max(prev, st.score); r.newRecord = st.score > prev && prev > 0
+      result = { game: 'rhythm', song: def.id, mode, score: st.score, correct: hits, misses: st.counts.miss, total: st.notes.length, learned: [], newStickers: r.earned, best: r.best, newRecord: r.newRecord, stars: acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : 1 }
       return r.next
     })
     setTimeout(() => go({ name: 'miniResult', result }), 300)
-  }, [go, mode, update])
+  }, [go, mode, update, def])
 
   const begin = useCallback(() => {
     const st = S.current
     if (st.phase !== 'wait') return
     st.phase = 'play'
     const a = audioOut()
-    if (a) { st.song = new Song(a.ctx, a.out); st.song.play(0.3) } else st.perfStart = performance.now() + 300
+    if (a) { st.song = makeSong(def, a.ctx, a.out); st.song.play(0.3) } else st.perfStart = performance.now() + 300
     setUi(u => ({ ...u, waiting: false, bubble: en ? 'Catch the stars on the beat!' : 'リズムに あわせて ほしを キャッチ！' }))
   }, [en])
 
@@ -220,9 +227,9 @@ export function RhythmGame({ mode }: { mode: Mode }) {
     return () => { cancelAnimationFrame(raf); st.stage?.dispose(); st.stage = null; st.song?.stop() }
   }, [s.view])
 
-  const exit = () => { S.current.song?.stop(); go({ name: 'minis' }) }
+  const exit = () => { S.current.song?.stop(); go({ name: 'songs', mode }) }
   return (
-    <MiniShell title={MINI_INFO.rhythm.title} done={0} total={0} score={ui.score} timer={{ left: ui.left, total: ui.total }} hideListen
+    <MiniShell title={`${MINI_INFO.rhythm.title}・${def.title}`} done={0} total={0} score={ui.score} timer={{ left: ui.left, total: ui.total }} hideListen
       prompt={null} mood={ui.mood} bubble={ui.bubble} bounce={ui.bounce} canvasRef={canvasRef} cam={cam}
       mirror={s.facing === 'user'} waiting={ui.waiting} glRef={glRef} gameView={s.view !== 'camera'}
       onListen={() => {}} onExit={exit} onBegin={begin} />

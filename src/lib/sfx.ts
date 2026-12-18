@@ -2,6 +2,7 @@
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let vol = 0.8
+const rand = (a: number, b: number) => a + Math.random() * (b - a)
 
 export function unlockAudio() {
   try {
@@ -52,6 +53,10 @@ export const sfx = {
   },
   slice() { tone(1600, 0, 0.09, 'sawtooth', 0.05, 260); tone(520, 0.03, 0.12, 'triangle', 0.12, 1100) },
   bigslice() { tone(880, 0, 0.12, 'square', 0.07, 1760); [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.05 + i * 0.05, 0.18, 'triangle', 0.14)) },
+  pop() { tone(rand(700, 1100), 0, 0.07, 'sine', 0.22, rand(1600, 2400)); tone(3000, 0, 0.03, 'triangle', 0.05, 900) },
+  crack() { tone(1800, 0, 0.05, 'square', 0.18, 400); tone(240, 0, 0.12, 'triangle', 0.3, 90) },
+  cheer() { for (let i = 0; i < 14; i++) tone(rand(500, 1300), i * 0.03, 0.5, 'sawtooth', 0.018, rand(600, 1400)) },
+  boom() { tone(120, 0, 0.5, 'sine', 0.35, 40); tone(2400, 0.02, 0.25, 'triangle', 0.05, 700) },
   tick() { tone(1200, 0, 0.06, 'square', 0.06) },
   sticker() { tone(880, 0, 0.1, 'triangle', 0.2, 1760); tone(1760, 0.1, 0.25, 'sine', 0.1) },
 }
