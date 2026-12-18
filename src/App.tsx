@@ -14,6 +14,7 @@ import { MiniSelect } from './screens/MiniSelect'
 import { MoleGame } from './screens/MoleGame'
 import { SlashGame } from './screens/SlashGame'
 import { KeeperGame } from './screens/KeeperGame'
+import { RhythmGame } from './screens/RhythmGame'
 import { MiniResult } from './screens/MiniResult'
 import type { MiniResult as MiniRes } from './lib/mini'
 
@@ -21,7 +22,7 @@ export type Screen =
   | { name: 'home' } | { name: 'modes' } | { name: 'stages'; mode: Mode }
   | { name: 'game'; mode: Mode; stage: number; run: number } | { name: 'clear'; result: GameResult }
   | { name: 'stickers' } | { name: 'settings' }
-  | { name: 'minis' } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'miniResult'; result: MiniRes }
+  | { name: 'minis' } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'rhythm'; mode: Mode; run: number } | { name: 'miniResult'; result: MiniRes }
 
 interface Store {
   save: SaveData
@@ -57,6 +58,7 @@ export function App() {
           {screen.name === 'mole' && <MoleGame mode={screen.mode} />}
           {screen.name === 'slash' && <SlashGame mode={screen.mode} />}
           {screen.name === 'keeper' && <KeeperGame mode={screen.mode} />}
+          {screen.name === 'rhythm' && <RhythmGame mode={screen.mode} />}
           {screen.name === 'miniResult' && <MiniResult result={screen.result} />}
         </motion.div>
       </AnimatePresence>

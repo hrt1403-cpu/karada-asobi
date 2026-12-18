@@ -29,7 +29,7 @@ export class Stage3D {
     this.renderer.setClearColor(0x000000, 0)
 
     this.camera.position.set(0, 230, 0)
-    this.camera.rotation.x = kind === 'sunset' ? -0.05 : -0.14
+    this.camera.rotation.x = kind === 'sunset' ? -0.05 : kind === 'concert' ? 0.06 : -0.14
 
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this.play.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture

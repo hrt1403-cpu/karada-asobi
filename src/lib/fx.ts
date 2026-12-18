@@ -41,8 +41,11 @@ export function drawFloaters(g: CanvasRenderingContext2D, list: Floater[], now: 
     g.globalAlpha = Math.min(1, 2.4 - t * 2)
     g.font = `900 ${f.size}px "M PLUS Rounded 1c", system-ui, sans-serif`
     g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText(f.text, f.x, f.y - t * 60)
-    g.fillStyle = f.color; g.fillText(f.text, f.x, f.y - t * 60)
+    // keep the whole word on screen (e.g. "PERFECT!" near an edge)
+    const half = g.measureText(f.text).width / 2 + 6, cw = g.canvas.clientWidth || 9999
+    const x = Math.min(cw - half, Math.max(half, f.x))
+    g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText(f.text, x, f.y - t * 60)
+    g.fillStyle = f.color; g.fillText(f.text, x, f.y - t * 60)
   }
   g.globalAlpha = 1
 }

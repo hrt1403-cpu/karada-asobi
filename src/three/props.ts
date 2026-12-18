@@ -195,3 +195,24 @@ export function makeGoalFrame(cw: number, ch: number) {
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, cw, 16), m); bar.rotation.z = Math.PI / 2; bar.position.set(0, ch / 2 - r * 0.6, 10); g.add(bar)
   return g
 }
+
+/** Glowing star note for the rhythm game (radius ≈ 1), in the given colour. */
+const noteGeo = (() => {
+  let geo: THREE.ExtrudeGeometry | null = null
+  return () => {
+    if (geo) return geo
+    const sh = new THREE.Shape()
+    for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.48 : 1.05; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i === 0) sh.moveTo(x, y); else sh.lineTo(x, y) }
+    sh.closePath()
+    geo = new THREE.ExtrudeGeometry(sh, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 3 })
+    geo.translate(0, 0, -0.17)
+    return geo
+  }
+})()
+export function makeNote(color: number) {
+  const g = new THREE.Group()
+  g.add(new THREE.Mesh(noteGeo(), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.1 })))
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }))
+  core.position.z = 0.25; g.add(core)
+  return g
+}

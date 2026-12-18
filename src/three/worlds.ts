@@ -1,7 +1,7 @@
 // Stylised 3D backdrops: sky gradient, rolling ground, trees / bamboo, clouds, sun. Low-poly and cheap.
 import * as THREE from 'three'
 
-export type WorldKind = 'meadow' | 'garden' | 'sunset' | 'stadium'
+export type WorldKind = 'meadow' | 'garden' | 'sunset' | 'stadium' | 'concert'
 export interface WorldHandle { tick: (t: number, cam: THREE.Camera) => void }
 
 function skyTexture(stops: [number, string][]) {
@@ -83,6 +83,7 @@ function bamboo(h: number) {
 
 export function buildWorld(kind: WorldKind, scene: THREE.Scene): WorldHandle {
   if (kind === 'stadium') return buildStadium(scene)
+  if (kind === 'concert') return buildConcert(scene)
   const sunset = kind === 'sunset'
   scene.background = skyTexture(sunset
     ? [[0, '#4B3BC8'], [0.45, '#C65BC7'], [0.7, '#FF7A8A'], [1, '#FFC46B']]
@@ -203,6 +204,57 @@ function buildStadium(scene: THREE.Scene): WorldHandle {
     pole.position.set(x, 1300, -6200); scene.add(pole)
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(600, 300, 60), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6d0, emissiveIntensity: 2 }))
     lamp.position.set(x, 2650, -6150); scene.add(lamp)
+  }
+  return { tick() {} }
+}
+
+/** Night concert stage: glossy floor, light truss, coloured beams, speaker stacks, sparkling backdrop. */
+function buildConcert(scene: THREE.Scene): WorldHandle {
+  scene.background = skyTexture([[0, '#0B0730'], [0.55, '#2A0F5C'], [1, '#5B1E8A']])
+  scene.fog = new THREE.Fog(0x2a0f5c, 3000, 11000)
+  scene.add(new THREE.HemisphereLight(0x9f8cff, 0x200a40, 1.0))
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(0, 1, 1); scene.add(key)
+  // stage floor with neon grid
+  const grid = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 512
+    const g = c.getContext('2d')!
+    g.fillStyle = '#1a0b3d'; g.fillRect(0, 0, 512, 512)
+    g.strokeStyle = '#ff4dd8'; g.lineWidth = 4
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 512); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(512, i * 64); g.stroke() }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 14)
+    return t
+  })()
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ map: grid, roughness: 0.25, metalness: 0.3, emissiveMap: grid, emissive: 0xffffff, emissiveIntensity: 0.35 }))
+  floor.rotation.x = -Math.PI / 2; floor.position.z = -5000; scene.add(floor)
+  // backdrop wall with stars
+  const wall = (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512
+    const g = c.getContext('2d')!
+    const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#120840'); gr.addColorStop(1, '#3b1478')
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, 512)
+    for (let i = 0; i < 260; i++) { g.fillStyle = ['#fff', '#ffe14d', '#7df9ff', '#ff8fd8'][i % 4]; g.globalAlpha = Math.random() * 0.8 + 0.2; g.beginPath(); g.arc(Math.random() * 1024, Math.random() * 512, Math.random() * 2.5 + 0.5, 0, Math.PI * 2); g.fill() }
+    g.globalAlpha = 1
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(11000, 5000), new THREE.MeshBasicMaterial({ map: wall, fog: false }))
+  back.position.set(0, 2300, -7000); scene.add(back)
+  // light truss + lamps + beams
+  const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3b5, metalness: 0.8, roughness: 0.35 })
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(7000, 80, 80), metal); truss.position.set(0, 2300, -3600); scene.add(truss)
+  const colors = [0xff4d6d, 0xffe14d, 0x3ddc84, 0x3d8bff, 0x9b5cff, 0xff8fd8, 0x7df9ff]
+  for (let i = 0; i < 7; i++) {
+    const x = -3000 + i * 1000, col = colors[i]
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(70, 90, 140, 16), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 2 }))
+    lamp.position.set(x, 2200, -3600); scene.add(lamp)
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(420, 2600, 24, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }))
+    beam.position.set(x + (i - 3) * 160, 900, -3600); beam.rotation.z = (i - 3) * -0.12; scene.add(beam)
+  }
+  // speaker stacks
+  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(520, 520, 400), new THREE.MeshStandardMaterial({ color: 0x14141f, roughness: 0.5 }))
+    box.position.set(sd * 2700, 260 + k * 530, -3000); scene.add(box)
+    for (const y of [-120, 120]) { const cone = new THREE.Mesh(new THREE.CircleGeometry(140, 24), new THREE.MeshStandardMaterial({ color: 0x2f2f45, emissive: 0x7d3cff, emissiveIntensity: 0.5 })); cone.position.set(sd * 2700, 260 + k * 530 + y, -2795); scene.add(cone) }
   }
   return { tick() {} }
 }

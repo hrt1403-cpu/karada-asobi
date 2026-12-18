@@ -15,6 +15,14 @@ function Art({ id }: { id: MiniId }) {
       <img src={svgUrl(MOLE_SVG)} className="absolute bottom-0 left-1/2 w-16 -translate-x-1/2" alt="" />
     </div>
   )
+  if (id === 'rhythm') return (
+    <div className="relative grid h-[92px] w-[92px] place-items-center rounded-2xl" style={{ background: 'radial-gradient(circle at 50% 40%, #5B1E8A, #0B0730)' }}>
+      <svg viewBox="0 0 100 100" width="70" height="70" aria-hidden="true">
+        <path d="M50 8 L61 38 L93 39 L68 58 L77 90 L50 72 L23 90 L32 58 L7 39 L39 38 Z" fill="#FFE14D" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+        <circle cx="50" cy="52" r="34" fill="none" stroke="#FF4DD8" strokeWidth="4" strokeDasharray="6 6" />
+      </svg>
+    </div>
+  )
   if (id === 'keeper') return (
     <div className="relative h-[92px] w-[92px]">
       <div className="absolute inset-x-1 top-1 h-[70px] rounded-t-lg border-[5px] border-b-0 border-white" style={{ backgroundImage: 'repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 10px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 10px)' }} />

@@ -55,3 +55,9 @@ export const sfx = {
   tick() { tone(1200, 0, 0.06, 'square', 0.06) },
   sticker() { tone(880, 0, 0.1, 'triangle', 0.2, 1760); tone(1760, 0.1, 0.25, 'sine', 0.1) },
 }
+
+/** shared audio graph for the rhythm game's music (same volume control as the effects) */
+export function audioOut(): { ctx: AudioContext; out: GainNode } | null {
+  unlockAudio()
+  return ctx && master ? { ctx, out: master } : null
+}

@@ -45,7 +45,7 @@ export function MiniResult({ result: r }: { result: R }) {
             <span className="text-lg font-black">ポイント</span>
             <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
           </div>
-          <div className="text-sm font-bold text-ink/70">{r.game === 'slash' ? `きった くだもの ${r.correct}こ` : r.game === 'keeper' ? `セーブ ${r.correct} / ${r.total}` : `せいかい ${r.correct} / ${r.total}`}・ベスト {r.best}</div>
+          <div className="text-sm font-bold text-ink/70">{r.game === 'slash' ? `きった くだもの ${r.correct}こ` : r.game === 'keeper' ? `セーブ ${r.correct} / ${r.total}` : r.game === 'rhythm' ? `キャッチ ${r.correct} / ${r.total}` : `せいかい ${r.correct} / ${r.total}`}・ベスト {r.best}</div>
           {r.newStickers.length > 0 && (
             <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
               <div className="font-black">シール ゲット！</div>
