@@ -538,7 +538,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   )
 }
 
-function CameraIntro({ onStart }: { onStart: () => void }) {
+export function CameraIntro({ onStart }: { onStart: () => void }) {
   return (
     <div className="absolute inset-0 grid place-items-center overflow-y-auto bg-[#2C3B73] p-5 text-center">
       <div className="max-w-sm">
@@ -566,7 +566,7 @@ const ERR: Record<CamError, { t: string; d: string }> = {
   unknown: { t: 'うまく はじめられなかったよ', d: 'おうちの方へ：ページを再読み込みして、もう一度お試しください。' },
 }
 
-function CameraError({ kind, onRetry, onBack }: { kind: CamError; onRetry: () => void; onBack: () => void }) {
+export function CameraError({ kind, onRetry, onBack }: { kind: CamError; onRetry: () => void; onBack: () => void }) {
   const e = ERR[kind]
   return (
     <div className="absolute inset-0 grid place-items-center overflow-y-auto bg-[#2C3B73] p-5 text-center">

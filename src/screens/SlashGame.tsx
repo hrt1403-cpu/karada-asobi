@@ -1,0 +1,274 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useStore } from '../App'
+import { MiniShell } from '../components/MiniShell'
+import type { Mood } from '../components/Mascot'
+import { PRAISE_EN, PRAISE_JA, type Lang } from '../data/actions'
+import type { Mode } from '../data/stages'
+import { FRUITS, slashPrompt, wordLabel, type Word } from '../data/words'
+import { svgImage } from '../lib/art'
+import { burst, drawFloaters, drawParticles, fitCanvas, HandCursors, pill, type Floater, type Particle } from '../lib/fx'
+import { langFor, MINI_INFO, pickOther, saveMini, shuffle, type MiniResult } from '../lib/mini'
+import { sfx } from '../lib/sfx'
+import { speak, stopSpeech } from '../lib/speech'
+import { useCameraPose, type Frame } from '../lib/useCameraPose'
+
+const ROUNDS = 10
+const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
+const JUICE: Record<string, string[]> = {
+  apple: ['#FF4D4D', '#FFF3C4'], banana: ['#FFD43B', '#FFF6D6'], grapes: ['#8B5CF6', '#D9C8FF'], strawberry: ['#FF3B5C', '#FFD1DA'],
+  orange: ['#FF9A1F', '#FFE0B0'], peach: ['#FFB3A7', '#FFE5DF'], lemon: ['#FFE14D', '#FFF8C9'], watermelon: ['#FF4D6D', '#3BA55C'], cherry: ['#D7263D', '#FFB3BD'],
+}
+
+interface Fruit {
+  w: Word; x: number; y: number; vx: number; vy: number; r: number; rot: number; vr: number; launchAt: number
+  state: 'wait' | 'fly' | 'cut' | 'gone'; cutAt: number; cutAng: number; target: boolean; touch: number
+}
+interface Round { target: Word; lang: Lang }
+
+export function SlashGame({ mode }: { mode: Mode }) {
+  const { save, update, go } = useStore()
+  const s = save.settings
+  const plan = useMemo<Round[]>(() => {
+    const order = shuffle(FRUITS)
+    return Array.from({ length: ROUNDS }, (_, i) => ({ target: order[i % order.length], lang: langFor(mode, i) }))
+  }, [mode])
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [ui, setUi] = useState({ round: 0, score: 0, mood: 'idle' as Mood, bubble: '', bounce: 0, waiting: true })
+  const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
+  const S = useRef({
+    i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', fruits: [] as Fruit[], parts: [] as Particle[], floats: [] as Floater[],
+    cursors: new HandCursors(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0,
+    trails: new Map<string, { x: number; y: number; t: number }[]>(),
+    score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
+  })
+  // test harness (dev server only): lets the browser test read where objects are
+  if (import.meta.env.DEV) (window as unknown as { __mini: unknown }).__mini = S.current
+  const say = useCallback((text: string, lang: Lang) => speak(text, { lang, volume: s.volume, rate: s.rate, enabled: s.voice, voiceURI: lang === 'en' ? s.enVoice : s.jaVoice }), [s])
+
+  const cam = useCameraPose(s.facing, f => {
+    const st = S.current
+    st.frame = f
+    st.cursors.update(f.hands, f.now)
+  })
+
+  const finish = useCallback(() => {
+    const st = S.current
+    st.phase = 'done'
+    stopSpeech()
+    let result!: MiniResult
+    update(d => {
+      const r = saveMini(d, 'slash', st.score, st.misses)
+      result = { game: 'slash', mode, score: st.score, correct: st.correct, misses: st.misses, total: ROUNDS, learned: st.learned, newStickers: r.earned, best: r.best, newRecord: r.newRecord, stars: st.misses === 0 ? 3 : st.misses <= 3 ? 2 : 1 }
+      return r.next
+    })
+    setTimeout(() => go({ name: 'miniResult', result }), 300)
+  }, [go, mode, update])
+
+  /** Throw a wave: the target plus 1–3 other fruits, in slow arcs that peak in the upper part of the screen. */
+  const launch = useCallback((now: number) => {
+    const st = S.current
+    const c = canvasRef.current!
+    const cw = c.clientWidth, ch = c.clientHeight
+    const r = plan[st.i]
+    const n = st.i < 4 ? 2 : st.i < 7 ? 3 : 4
+    const words = shuffle([r.target, ...pickOther(FRUITS, [r.target], n - 1)])
+    const speed = 1 + Math.min(st.i, 9) * 0.04
+    const T = 3.4 / speed // seconds in the air
+    const apex = ch * (0.5 + Math.random() * 0.12)
+    const gy = (8 * apex) / (T * T)
+    const rad = Math.max(36, Math.min(56, cw * 0.11))
+    const lanes = shuffle(words.map((_, k) => (k + 0.5) / words.length))
+    st.fruits = st.fruits.filter(f => f.state === 'cut') // keep halves animating
+    words.forEach((w, k) => {
+      const x0 = cw * (0.12 + lanes[k] * 0.76)
+      st.fruits.push({
+        w, x: x0, y: ch + rad, vx: (cw / 2 - x0) * 0.06 + (Math.random() - 0.5) * 30, vy: -(gy * T) / 2,
+        r: rad, rot: 0, vr: (Math.random() - 0.5) * 2, launchAt: now + k * 420, state: 'wait', cutAt: 0, cutAng: 0, target: w.id === r.target.id, touch: 0,
+      })
+    })
+    st.waveAt = now
+    st.gy = gy
+  }, [plan])
+
+  const startRound = useCallback((i: number) => {
+    const st = S.current
+    if (i >= ROUNDS) { finish(); return }
+    st.i = i; st.phase = 'play'
+    const r = plan[i]
+    const p = slashPrompt(r.target, r.lang)
+    setPrompt({ show: p.show, lang: r.lang, word: r.target, key: i })
+    setUi(u => ({ ...u, round: i, mood: 'idle', bubble: '' }))
+    void say(p.say, r.lang)
+    launch(performance.now() + 700)
+  }, [finish, launch, plan, say])
+
+  const begin = useCallback(() => {
+    if (S.current.phase !== 'wait') return
+    setUi(u => ({ ...u, waiting: false }))
+    startRound(0)
+  }, [startRound])
+
+  const cut = useCallback((f: Fruit, ang: number, now: number) => {
+    const st = S.current
+    const r = plan[st.i]
+    f.state = 'cut'; f.cutAt = now; f.cutAng = ang
+    burst(st.parts, f.x, f.y, JUICE[f.w.id] ?? ['#fff'], 24, 380)
+    if (st.phase !== 'play') return // fruits cut after the round is won are just for fun
+    if (f.target) {
+      st.phase = 'between'
+      st.combo++
+      const pts = 10 + (st.combo >= 3 ? 5 : 0) + (now - st.waveAt < 3500 ? 5 : 0)
+      st.score += pts; st.correct++
+      if (!st.learned.some(l => l.word.id === r.target.id && l.lang === r.lang)) st.learned.push({ word: r.target, lang: r.lang })
+      st.floats.push({ x: f.x, y: f.y - f.r, text: `+${pts}`, born: now, color: '#FF5E4D', size: 30 })
+      st.floats.push({ x: f.x, y: f.y + f.r * 0.2, text: wordLabel(f.w, r.lang), born: now + 60, color: '#24325F', size: 32 })
+      if (st.combo >= 3) st.floats.push({ x: f.x, y: f.y - f.r * 1.8, text: `${st.combo} コンボ!`, born: now + 120, color: '#8B6CFF', size: 22 })
+      sfx.success()
+      const praise = r.lang === 'en' ? pick(PRAISE_EN) : pick(PRAISE_JA)
+      setUi(u => ({ ...u, score: st.score, mood: 'happy', bubble: `${wordLabel(r.target, r.lang)}！ ${praise}`, bounce: u.bounce + 1 }))
+      const sayText = r.lang === 'en' ? `${r.target.en}! ${praise}` : `${r.target.jaSay}！ ${praise}`
+      void Promise.all([say(sayText, r.lang), new Promise(res => setTimeout(res, 1500))]).then(() => { if (S.current.phase === 'between') startRound(st.i + 1) })
+    } else {
+      st.combo = 0; st.misses++
+      sfx.retry()
+      st.floats.push({ x: f.x, y: f.y, text: wordLabel(f.w, r.lang), born: now, color: '#24325F', size: 26 })
+      const msg = r.lang === 'en' ? `That's ${f.w.en}!` : `それは「${f.w.ja}」だよ`
+      setUi(u => ({ ...u, mood: 'encourage', bubble: msg }))
+      void say(r.lang === 'en' ? `That's ${f.w.en}.` : `それは ${f.w.jaSay} だよ`, r.lang)
+    }
+  }, [plan, say, startRound])
+
+  useEffect(() => {
+    if (cam.phase !== 'ready') return
+    let raf = 0, last = performance.now()
+    const loop = () => {
+      raf = requestAnimationFrame(loop)
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const c = canvasRef.current
+      if (!c) return
+      const { g, cw, ch } = fitCanvas(c)
+      const st = S.current
+      const hands = st.cursors.list(now)
+      const gy = st.gy || ch * 0.6
+
+      if (st.phase === 'wait') {
+        st.handSeen = hands.length ? st.handSeen + dt : 0
+        if (st.handSeen > 0.8) begin()
+      }
+
+      // hand trails (blade) + swipe speed
+      const minSpeed = Math.max(300, (st.frame?.body?.S ?? cw * 0.22) * 3)
+      const swipes: { x0: number; y0: number; x1: number; y1: number; fast: boolean }[] = []
+      for (const h of hands) {
+        const tr = st.trails.get(h.id) ?? []
+        const prev = tr[tr.length - 1]
+        tr.push({ x: h.x, y: h.y, t: now })
+        while (tr.length && now - tr[0].t > 180) tr.shift()
+        st.trails.set(h.id, tr)
+        if (prev) {
+          const sp = Math.hypot(h.x - prev.x, h.y - prev.y) / Math.max(0.001, (now - prev.t) / 1000)
+          swipes.push({ x0: prev.x, y0: prev.y, x1: h.x, y1: h.y, fast: sp > minSpeed })
+        }
+      }
+      for (const [id, tr] of st.trails) if (!hands.some(h => h.id === id) && tr.length && now - tr[tr.length - 1].t > 200) st.trails.delete(id)
+
+      // physics + cutting
+      let targetAlive = false
+      for (const f of st.fruits) {
+        if (f.state === 'wait') { if (now >= f.launchAt) f.state = 'fly'; else continue }
+        if (f.state === 'fly') {
+          f.vy += gy * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt
+          if (f.target) targetAlive = true
+          if (f.y > ch + f.r * 1.2 && f.vy > 0) { f.state = 'gone'; continue }
+          if (f.y > ch - 10) continue // not cuttable while still below the screen edge
+          // swipe through the fruit…
+          for (const sw of swipes) {
+            if (!sw.fast) continue
+            if (segDist(f.x, f.y, sw.x0, sw.y0, sw.x1, sw.y1) < f.r * 1.05) { cut(f, Math.atan2(sw.y1 - sw.y0, sw.x1 - sw.x0), now); break }
+          }
+          // …or (for the littlest players) just hold a hand on it
+          if (f.state === 'fly') {
+            const on = hands.some(h => Math.hypot(h.x - f.x, h.y - f.y) < f.r)
+            f.touch = on ? f.touch + dt : 0
+            if (f.touch > 0.3) cut(f, -Math.PI / 4, now)
+          }
+        }
+      }
+      // the called fruit fell without being cut: throw again (no penalty)
+      if (st.phase === 'play' && !targetAlive && st.fruits.some(f => f.target) && st.fruits.filter(f => f.target).every(f => f.state === 'gone')) {
+        if (!st.relaunchAt) {
+          st.relaunchAt = now + 500
+          const r = plan[st.i]
+          setUi(u => ({ ...u, mood: 'encourage', bubble: r.lang === 'en' ? 'One more time!' : 'もう いっかい！' }))
+          void say(slashPrompt(r.target, r.lang).say, r.lang)
+        } else if (now > st.relaunchAt) { st.relaunchAt = 0; launch(now) }
+      }
+
+      // draw fruits
+      for (const f of st.fruits) {
+        if (f.state === 'wait' || f.state === 'gone') continue
+        const im = svgImage(f.w.svg!)
+        if (f.state === 'fly') {
+          if (f.target && st.phase === 'play' && now - st.waveAt > 2500) { // gentle glow on the called fruit after a while
+            g.strokeStyle = 'rgba(255,225,77,.9)'; g.lineWidth = 6 + Math.sin(now / 110) * 2
+            g.beginPath(); g.arc(f.x, f.y, f.r * 1.15, 0, Math.PI * 2); g.stroke()
+          }
+          g.save(); g.translate(f.x, f.y); g.rotate(f.rot)
+          if (im.complete) g.drawImage(im, -f.r, -f.r, f.r * 2, f.r * 2)
+          g.restore()
+          if (f.touch > 0) { g.strokeStyle = '#22C3A6'; g.lineWidth = 5; g.beginPath(); g.arc(f.x, f.y, f.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, f.touch / 0.3)); g.stroke() }
+          // word label under the fruit
+          const lang = st.i >= 0 ? plan[st.i].lang : 'en'
+          pill(g, wordLabel(f.w, lang), f.x, f.y + f.r + 16, Math.max(15, f.r * 0.36), '#fff', '#24325F')
+        } else if (f.state === 'cut') {
+          const e = (now - f.cutAt) / 1000
+          if (e > 1.1) { f.state = 'gone'; continue }
+          const nx = -Math.sin(f.cutAng), ny = Math.cos(f.cutAng)
+          for (const side of [-1, 1]) {
+            g.save()
+            g.globalAlpha = Math.max(0, 1 - e / 1.1)
+            g.translate(f.x + nx * side * e * 140, f.y + ny * side * e * 140 + 500 * e * e)
+            g.rotate(f.cutAng + side * e * 2)
+            g.beginPath(); g.rect(-f.r * 1.5, side < 0 ? -f.r * 1.5 : 0, f.r * 3, f.r * 1.5); g.clip()
+            g.rotate(-f.cutAng)
+            if (im.complete) g.drawImage(im, -f.r, -f.r, f.r * 2, f.r * 2)
+            g.restore()
+          }
+        }
+      }
+
+      // blade trails
+      for (const tr of st.trails.values()) {
+        if (tr.length < 2) continue
+        for (let k = 1; k < tr.length; k++) {
+          const a = tr[k - 1], b = tr[k], age = (now - b.t) / 180
+          g.strokeStyle = `rgba(255,255,255,${0.85 * (1 - age)})`; g.lineCap = 'round'; g.lineWidth = 14 * (1 - age) + 2
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke()
+        }
+      }
+      drawParticles(g, st.parts, dt)
+      drawFloaters(g, st.floats, now)
+      st.cursors.draw(g, now, 15)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [cam.phase, begin, cut, launch, plan, say])
+
+  useEffect(() => () => stopSpeech(), [])
+  const exit = () => { stopSpeech(); go({ name: 'minis' }) }
+  return (
+    <MiniShell title={MINI_INFO.slash.title} done={ui.round + (S.current.phase === 'between' ? 1 : 0)} total={ROUNDS} score={ui.score}
+      prompt={ui.waiting ? null : prompt} mood={ui.mood} bubble={ui.bubble} bounce={ui.bounce} canvasRef={canvasRef} cam={cam}
+      mirror={s.facing === 'user'} waiting={ui.waiting}
+      onListen={() => { const r = plan[S.current.i]; if (r) void say(slashPrompt(r.target, r.lang).say, r.lang) }}
+      onExit={exit} onBegin={begin} />
+  )
+}
+
+/** distance from point (px,py) to segment a-b */
+function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy
+  const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+}

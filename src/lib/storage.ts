@@ -28,6 +28,7 @@ export interface SaveData {
   bestStreak: number
   history: HistoryEntry[]
   settings: Settings
+  miniBest?: Record<string, number>
 }
 
 const KEY = 'karada-asobi-v1'
@@ -40,7 +41,7 @@ export const defaultSettings: Settings = {
 export function emptySave(): SaveData {
   return {
     v: 1, points: 0, stickers: [], newStickers: [], unlocked: { en: 1, ja: 1, mix: 1 }, stars: {},
-    mastery: {}, plays: 0, bestStreak: 0, history: [], settings: { ...defaultSettings },
+    mastery: {}, plays: 0, bestStreak: 0, history: [], settings: { ...defaultSettings }, miniBest: {},
   }
 }
 

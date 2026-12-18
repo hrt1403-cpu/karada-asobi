@@ -1,0 +1,44 @@
+import type { Lang } from '../data/actions'
+import type { Mode } from '../data/stages'
+import type { Word } from '../data/words'
+import type { SaveData } from './storage'
+
+export type MiniId = 'mole' | 'slash'
+
+export interface MiniResult {
+  game: MiniId; mode: Mode; score: number; correct: number; misses: number; total: number
+  learned: { word: Word; lang: Lang }[]; newStickers: string[]; best: number; newRecord: boolean; stars: number
+}
+
+export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: string; sticker: string }> = {
+  mole: { title: 'ことば もぐらタッチ', sub: 'いわれた もぐらを タッチ！ いろ・かず・かたち', color: '#22A06B', sticker: 'mole' },
+  slash: { title: 'ことば スラッシュ', sub: 'いわれた くだものを うでで スパッ！', color: '#FF5E4D', sticker: 'watermelon' },
+}
+
+export function langFor(mode: Mode, i: number): Lang {
+  return mode === 'mix' ? (i % 2 === 0 ? 'en' : 'ja') : mode
+}
+
+export const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
+export const pickOther = (list: Word[], not: Word[], n: number) => shuffle(list.filter(w => !not.some(x => x.id === w.id))).slice(0, n)
+
+/** Save a finished mini-game: points, best score, stickers, play count. Returns what was earned. */
+export function saveMini(d: SaveData, game: MiniId, score: number, misses: number): { next: SaveData; earned: string[]; best: number; newRecord: boolean } {
+  const owned = new Set(d.stickers)
+  const earned: string[] = []
+  const give = (id: string, c: boolean) => { if (c && !owned.has(id)) { owned.add(id); earned.push(id) } }
+  give(MINI_INFO[game].sticker, true)
+  give('heart', misses === 0)
+  give('flower', d.plays + 1 >= 10)
+  give('medal', d.points + score >= 1000)
+  const prevBest = d.miniBest?.[game] ?? 0
+  const best = Math.max(prevBest, score)
+  return {
+    earned, best, newRecord: score > prevBest && prevBest > 0,
+    next: {
+      ...d, points: d.points + score, plays: d.plays + 1,
+      stickers: [...owned], newStickers: [...new Set([...d.newStickers, ...earned])],
+      miniBest: { ...(d.miniBest ?? {}), [game]: best },
+    },
+  }
+}

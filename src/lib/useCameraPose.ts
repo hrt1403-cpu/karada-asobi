@@ -1,0 +1,92 @@
+// Shared camera + Pose loop for the mini-games. Gives each frame the child's hands and body in
+// SCREEN coordinates (mirrored like the preview), so games can hit-test objects drawn on screen.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import { Smoother, type LM } from './detect'
+import { camErrorKind, loadPose, openCamera, type CamError } from './vision'
+
+export type CamPhase = 'intro' | 'loading' | 'error' | 'ready'
+export interface ScreenHand { id: 'L' | 'R'; x: number; y: number }
+export interface ScreenBody { cx: number; cy: number; S: number; noseY: number | null }
+export interface Frame { hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number }
+
+const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mock')
+
+export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [phase, setPhase] = useState<CamPhase>('intro')
+  const [err, setErr] = useState<CamError | null>(null)
+  const [loadPct, setLoadPct] = useState(0)
+  const poseRef = useRef<PoseLandmarker | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const cb = useRef(onFrame)
+  cb.current = onFrame
+
+  const start = useCallback(async () => {
+    setPhase('loading'); setErr(null)
+    try {
+      const camP = openCamera(facing).catch(e => { if (MOCK) return null; throw e })
+      const poseP = MOCK ? Promise.resolve(null) : loadPose((g, t) => setLoadPct(t ? g / t : 0))
+      let stream: MediaStream | null
+      try { stream = await camP } catch (e) { setErr((e as { kind?: CamError }).kind ?? camErrorKind(e)); setPhase('error'); return }
+      try { poseRef.current = await poseP } catch { stream?.getTracks().forEach(t => t.stop()); setErr('model'); setPhase('error'); return }
+      streamRef.current = stream
+      const v = videoRef.current!
+      if (stream) { v.srcObject = stream; await v.play().catch(() => {}) }
+      setPhase('ready')
+    } catch { setErr('unknown'); setPhase('error') }
+  }, [facing])
+
+  useEffect(() => () => { streamRef.current?.getTracks().forEach(t => t.stop()) }, [])
+
+  useEffect(() => {
+    if (phase !== 'ready') return
+    let raf = 0, lastVT = -1, nextAt = 0
+    const sm = new Smoother(0.6)
+    const loop = () => {
+      raf = requestAnimationFrame(loop)
+      const now = performance.now()
+      if (now < nextAt) return
+      const v = videoRef.current, box = boxRef.current
+      if (!box) return
+      let lm: LM[] | undefined, vw = 480, vh = 640
+      if (MOCK) {
+        lm = (window as unknown as { __mockPose?: LM[] }).__mockPose
+      } else {
+        if (!v || v.readyState < 2 || !poseRef.current || v.currentTime === lastVT) return
+        lastVT = v.currentTime; vw = v.videoWidth; vh = v.videoHeight
+        const t0 = performance.now()
+        lm = poseRef.current.detectForVideo(v, t0).landmarks[0]
+        nextAt = now + Math.max(30, (performance.now() - t0) * 1.4)
+      }
+      const cw = box.clientWidth, ch = box.clientHeight
+      const s = sm.push(lm)
+      const sc = Math.max(cw / vw, ch / vh), ox = (cw - vw * sc) / 2, oy = (ch - vh * sc) / 2
+      const mirror = facing === 'user'
+      const P = (i: number) => {
+        const x = s![i].x * vw * sc + ox
+        return { x: mirror ? cw - x : x, y: s![i].y * vh * sc + oy, v: s![i].visibility ?? 1 }
+      }
+      const hands: ScreenHand[] = []
+      let body: ScreenBody | null = null
+      if (s && s.length >= 29) {
+        for (const [id, wr, ix] of [['L', 15, 19], ['R', 16, 20]] as const) {
+          const w = P(wr), i = P(ix)
+          if (w.v < 0.3 || i.v < 0.3) continue
+          // a point just past the knuckles ≈ where the hand "touches" on screen
+          hands.push({ id, x: i.x + (i.x - w.x) * 0.35, y: i.y + (i.y - w.y) * 0.35 })
+        }
+        const a = P(11), b = P(12), n = P(0)
+        if (a.v >= 0.5 && b.v >= 0.5) body = { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, S: Math.max(30, Math.hypot(a.x - b.x, a.y - b.y)), noseY: n.v >= 0.5 ? n.y : null }
+      }
+      // test harness: screen-space hands injected directly
+      const mh = MOCK ? (window as unknown as { __mockHands?: ScreenHand[] }).__mockHands : undefined
+      cb.current({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch })
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [phase, facing])
+
+  return { videoRef, boxRef, phase, err, loadPct, start }
+}

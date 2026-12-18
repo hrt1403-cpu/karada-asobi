@@ -50,6 +50,9 @@ export function Home() {
           <BigButton label="あそぶ" onClick={() => go({ name: 'modes' })} color="#FF5E4D" className="w-full max-w-sm text-[34px] py-5 flex items-center justify-center gap-3">
             {Icon.play(34)} あそぶ
           </BigButton>
+          <BigButton label="ミニゲーム" onClick={() => go({ name: 'minis' })} color="#22A06B" className="w-full max-w-sm text-[24px] py-3 flex items-center justify-center gap-2">
+            {Icon.star(26)} ミニゲーム
+          </BigButton>
           <div className="grid w-full max-w-sm grid-cols-3 gap-3">
             {MODES.map(m => (
               <button key={m.id} onClick={() => { tapFx(); go({ name: 'stages', mode: m.id }) }}

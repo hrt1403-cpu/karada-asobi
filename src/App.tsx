@@ -10,11 +10,17 @@ import { Game, type GameResult } from './screens/Game'
 import { Clear } from './screens/Clear'
 import { StickerBook } from './screens/StickerBook'
 import { Settings } from './screens/Settings'
+import { MiniSelect } from './screens/MiniSelect'
+import { MoleGame } from './screens/MoleGame'
+import { SlashGame } from './screens/SlashGame'
+import { MiniResult } from './screens/MiniResult'
+import type { MiniResult as MiniRes } from './lib/mini'
 
 export type Screen =
   | { name: 'home' } | { name: 'modes' } | { name: 'stages'; mode: Mode }
   | { name: 'game'; mode: Mode; stage: number; run: number } | { name: 'clear'; result: GameResult }
   | { name: 'stickers' } | { name: 'settings' }
+  | { name: 'minis' } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'miniResult'; result: MiniRes }
 
 interface Store {
   save: SaveData
@@ -32,7 +38,7 @@ export function App() {
   }, [])
   useEffect(() => { setVolume(save.settings.volume) }, [save.settings.volume])
   const go = useCallback((s: Screen) => { setScreen(s); window.scrollTo(0, 0) }, [])
-  const key = screen.name === 'game' ? `game-${screen.mode}-${screen.stage}-${screen.run}` : screen.name + ('mode' in screen ? screen.mode : '')
+  const key = 'run' in screen ? `${screen.name}-${screen.mode}-${screen.run}` : screen.name + ('mode' in screen ? screen.mode : '')
 
   return (
     <Ctx.Provider value={{ save, update, go }}>
@@ -46,6 +52,10 @@ export function App() {
           {screen.name === 'clear' && <Clear result={screen.result} />}
           {screen.name === 'stickers' && <StickerBook />}
           {screen.name === 'settings' && <Settings />}
+          {screen.name === 'minis' && <MiniSelect />}
+          {screen.name === 'mole' && <MoleGame mode={screen.mode} />}
+          {screen.name === 'slash' && <SlashGame mode={screen.mode} />}
+          {screen.name === 'miniResult' && <MiniResult result={screen.result} />}
         </motion.div>
       </AnimatePresence>
     </Ctx.Provider>

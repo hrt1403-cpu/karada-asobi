@@ -1,0 +1,81 @@
+import { motion } from 'framer-motion'
+import { useEffect } from 'react'
+import { useStore } from '../App'
+import { Confetti } from '../components/Confetti'
+import { Mascot } from '../components/Mascot'
+import { WordPic } from '../components/MiniShell'
+import { StickerIcon } from '../components/StickerIcon'
+import { BigButton, Icon } from '../components/ui'
+import { STICKERS } from '../data/stickers'
+import { wordLabel } from '../data/words'
+import { MINI_INFO, type MiniResult as R } from '../lib/mini'
+import { sfx } from '../lib/sfx'
+import { speak } from '../lib/speech'
+
+export function MiniResult({ result: r }: { result: R }) {
+  const { go, save } = useStore()
+  const s = save.settings
+  const info = MINI_INFO[r.game]
+  useEffect(() => {
+    sfx.fanfare()
+    const t = setTimeout(() => { if (r.newStickers.length) sfx.sticker() }, 1500)
+    const en = r.mode === 'en'
+    void speak(en ? 'Great job!' : 'よく がんばったね！', { lang: en ? 'en' : 'ja', volume: s.volume, rate: s.rate, enabled: s.voice, voiceURI: en ? s.enVoice : s.jaVoice })
+    return () => clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="safe relative min-h-[100dvh] overflow-hidden" style={{ background: info.color }}>
+      <div className="dots absolute inset-0 opacity-40" />
+      <Confetti count={44} />
+      <div className="relative mx-auto flex max-w-md flex-col items-center text-center text-white">
+        <motion.h1 initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 11 }}
+          className="mt-2 font-black leading-none" style={{ fontSize: 'clamp(38px, 12vw, 58px)', textShadow: '0 5px 0 rgba(0,0,0,.15)' }}>
+          {r.newRecord ? 'しんきろく！' : 'クリア！'}
+        </motion.h1>
+        <div className="mt-1 text-lg font-black opacity-95">{info.title}</div>
+        <div className="mt-3 flex gap-2">
+          {[1, 2, 3].map(k => (
+            <motion.span key={k} initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.3 + k * 0.22, type: 'spring' }}>{Icon.star(52, k <= r.stars)}</motion.span>
+          ))}
+        </div>
+        <Mascot mood="cheer" size={120} />
+        <div className="w-full rounded-[30px] bg-white p-4 text-ink shadow-pop">
+          <div className="flex items-baseline justify-center gap-2">
+            <span className="text-lg font-black">ポイント</span>
+            <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
+          </div>
+          <div className="text-sm font-bold text-ink/70">せいかい {r.correct} / {r.total}・ベスト {r.best}</div>
+          {r.newStickers.length > 0 && (
+            <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
+              <div className="font-black">シール ゲット！</div>
+              <div className="mt-2 flex flex-wrap justify-center gap-3">
+                {r.newStickers.map((id, i) => (
+                  <motion.div key={id} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 1.4 + i * 0.25, type: 'spring', stiffness: 300, damping: 10 }}>
+                    <StickerIcon id={id} size={70} />
+                    <div className="text-sm font-black">{STICKERS.find(x => x.id === id)?.name}</div>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
+            <div className="text-sm font-black text-ink/70">きょう あつめた ことば</div>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              {r.learned.map(l => (
+                <span key={l.word.id + l.lang} className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[15px] font-black text-white" style={{ background: l.lang === 'en' ? '#3D8BFF' : '#FF5E4D' }}>
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-white"><WordPic w={l.word} size={24} /></span>
+                  {wordLabel(l.word, l.lang)}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 grid w-full grid-cols-2 gap-3 pb-4">
+          <BigButton onClick={() => go({ name: r.game === 'mole' ? 'mole' : 'slash', mode: r.mode, run: Date.now() })} color="#24325F" className="text-xl">もういちど</BigButton>
+          <BigButton onClick={() => go({ name: r.newStickers.length ? 'stickers' : 'minis' })} color="rgba(255,255,255,.25)" className="text-xl">{r.newStickers.length ? 'シールちょう' : 'ミニゲーム'}</BigButton>
+        </div>
+      </div>
+    </div>
+  )
+}
