@@ -13,8 +13,8 @@ export interface Frame { hands: ScreenHand[]; body: ScreenBody | null; now: numb
 const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mock')
 
 /**
- * topInset: in game view the camera frame is fitted into the area BELOW the question card, so the
- * avatar's head is never hidden. (In camera view the overlay must match the full-screen video.)
+ * topInset: in game view the camera frame is fitted into the area BELOW the question card.
+ * (In camera view the overlay must match the full-screen video.)
  */
 export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0) {
   const videoRef = useRef<HTMLVideoElement>(null)

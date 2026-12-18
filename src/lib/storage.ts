@@ -10,7 +10,7 @@ export interface Settings {
   facing: 'user' | 'environment'
   skeleton: boolean
   sensitivity: 'easy' | 'normal'
-  /** 'game': game world + avatar (camera image hidden); 'camera': show the camera image */
+  /** 'game': 3D game world (camera image hidden); 'camera': show the camera image */
   view: 'game' | 'camera'
 }
 

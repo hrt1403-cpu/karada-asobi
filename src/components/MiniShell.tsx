@@ -7,7 +7,6 @@ import type { CamPhase } from '../lib/useCameraPose'
 import type { CamError } from '../lib/vision'
 import type { Lang } from '../data/actions'
 import { svgUrl } from '../lib/art'
-import { World, type Scene } from './World'
 import type { Word } from '../data/words'
 
 /** Picture of a word for the question card (so pre-readers know what to look for). */
@@ -29,7 +28,7 @@ export interface ShellProps {
   canvasRef: RefObject<HTMLCanvasElement>
   cam: { videoRef: RefObject<HTMLVideoElement>; boxRef: RefObject<HTMLDivElement>; phase: CamPhase; err: CamError | null; loadPct: number; start: () => void }
   mirror: boolean
-  scene: Scene
+  glRef: RefObject<HTMLCanvasElement>
   gameView: boolean
   waiting: boolean
   onListen: () => void
@@ -55,9 +54,11 @@ export function MiniShell(p: ShellProps) {
       </div>
 
       <div ref={cam.boxRef} className="relative flex-1 overflow-hidden rounded-[28px] bg-[#101736]">
-        {p.gameView && <World scene={p.scene} />}
+        {p.gameView && <div className="absolute inset-0 bg-gradient-to-b from-[#3FA4F5] to-[#E6F7FF]" />}
         {/* the camera keeps running for recognition; in game view its image is simply not shown */}
         <video ref={cam.videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ transform: p.mirror ? 'scaleX(-1)' : undefined, opacity: p.gameView ? 0 : 0.85 }} />
+        {/* 3D world + game objects (WebGL), then a 2D layer for trails, sparkles and labels */}
+        <canvas ref={p.glRef} className="pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={p.canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
         {p.children}
 

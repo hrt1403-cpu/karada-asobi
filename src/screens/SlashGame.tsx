@@ -5,13 +5,15 @@ import type { Mood } from '../components/Mascot'
 import { PRAISE_EN, PRAISE_JA, type Lang } from '../data/actions'
 import type { Mode } from '../data/stages'
 import { FRUITS, slashPrompt, wordLabel, type Word } from '../data/words'
-import { svgImage } from '../lib/art'
+import * as THREE from 'three'
 import { burst, drawFloaters, drawParticles, fitCanvas, HandCursors, pill, type Floater, type Particle } from '../lib/fx'
+import { Stage3D } from '../three/stage'
+import { makeFruit, splitFruit, updateHalf, type FruitModel, type Half } from '../three/fruits'
+import { makeKnife } from '../three/props'
 import { langFor, MINI_INFO, pickOther, saveMini, shuffle, type MiniResult } from '../lib/mini'
 import { sfx } from '../lib/sfx'
 import { speak, stopSpeech } from '../lib/speech'
 import { useCameraPose, type Frame } from '../lib/useCameraPose'
-import { Avatar } from '../lib/avatar'
 
 const ROUNDS = 10
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
@@ -23,6 +25,10 @@ const JUICE: Record<string, string[]> = {
 interface Fruit {
   w: Word; x: number; y: number; vx: number; vy: number; r: number; rot: number; vr: number; launchAt: number
   state: 'wait' | 'fly' | 'cut' | 'gone'; cutAt: number; cutAng: number; target: boolean; touch: number
+  /** 3D: the fruit model inside a wrapper (position/rotation/scale), spin speeds, and the two halves after a cut */
+  model: FruitModel; obj: THREE.Group; spin: THREE.Vector3; halves: { h: Half; wrap: THREE.Group }[]
+  /** recent positions, so a swipe is judged against where the fruit WAS at each moment */
+  hist: { x: number; y: number; t: number }[]
 }
 interface Round { target: Word; lang: Lang }
 
@@ -34,11 +40,12 @@ export function SlashGame({ mode }: { mode: Mode }) {
     return Array.from({ length: ROUNDS }, (_, i) => ({ target: order[i % order.length], lang: langFor(mode, i) }))
   }, [mode])
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const glRef = useRef<HTMLCanvasElement>(null)
   const [ui, setUi] = useState({ round: 0, score: 0, mood: 'idle' as Mood, bubble: '', bounce: 0, waiting: true })
   const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
   const S = useRef({
     i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', fruits: [] as Fruit[], parts: [] as Particle[], floats: [] as Floater[],
-    cursors: new HandCursors(), avatar: new Avatar(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0, swingHinted: false,
+    cursors: new HandCursors(), stage: null as Stage3D | null, knives: new Map<string, { obj: THREE.Group; ang: number }>(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0, swingHinted: false,
     trails: new Map<string, { x: number; y: number; t: number }[]>(),
     score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
   })
@@ -79,12 +86,18 @@ export function SlashGame({ mode }: { mode: Mode }) {
     const gy = (8 * apex) / (T * T)
     const rad = Math.max(36, Math.min(56, cw * 0.11))
     const lanes = shuffle(words.map((_, k) => (k + 0.5) / words.length))
+    for (const f of st.fruits) if (f.state !== 'cut') f.obj.removeFromParent()
     st.fruits = st.fruits.filter(f => f.state === 'cut') // keep halves animating
     words.forEach((w, k) => {
       const x0 = cw * (0.12 + lanes[k] * 0.76)
+      const model = makeFruit(w.id)
+      const obj = new THREE.Group(); obj.add(model.group); obj.visible = false
+      obj.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)
+      st.stage?.layer.add(obj)
       st.fruits.push({
         w, x: x0, y: ch + rad, vx: (cw / 2 - x0) * 0.06 + (Math.random() - 0.5) * 30, vy: -(gy * T) / 2,
         r: rad, rot: 0, vr: (Math.random() - 0.5) * 2, launchAt: now + k * 420, state: 'wait', cutAt: 0, cutAng: 0, target: w.id === r.target.id, touch: 0,
+        model, obj, spin: new THREE.Vector3((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2), halves: [], hist: [],
       })
     })
     st.waveAt = now
@@ -113,7 +126,21 @@ export function SlashGame({ mode }: { mode: Mode }) {
     const st = S.current
     const r = plan[st.i]
     f.state = 'cut'; f.cutAt = now; f.cutAng = ang
-    burst(st.parts, f.x, f.y, JUICE[f.w.id] ?? ['#fff'], 24, 380)
+    // the blade's plane: contains the swipe direction and the view direction
+    const nLayer = new THREE.Vector3(Math.sin(ang), Math.cos(ang), 0) // screen y is down; layer y is up
+    const nLocal = nLayer.clone().applyQuaternion(f.obj.quaternion.clone().invert())
+    f.obj.removeFromParent()
+    f.halves = splitFruit(f.model, nLocal).map((h, k) => {
+      const wrap = new THREE.Group()
+      wrap.position.copy(f.obj.position); wrap.quaternion.copy(f.obj.quaternion); wrap.scale.copy(f.obj.scale)
+      wrap.add(h.obj)
+      const sd = k === 0 ? 1 : -1
+      h.vel.set(f.vx + nLayer.x * sd * 260, -f.vy * 0.3 + nLayer.y * sd * 260 + 120, 0)
+      h.spin.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, sd * 3)
+      st.stage?.layer.add(wrap)
+      return { h, wrap }
+    })
+    burst(st.parts, f.x, f.y, JUICE[f.w.id] ?? ['#fff'], 26, 420)
     if (st.phase !== 'play') return // fruits cut after the round is won are just for fun
     if (f.target) {
       st.phase = 'between'
@@ -176,6 +203,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
         if (f.state === 'wait') { if (now >= f.launchAt) f.state = 'fly'; else continue }
         if (f.state === 'fly') {
           f.vy += gy * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt
+          f.hist.push({ x: f.x, y: f.y, t: now }); while (f.hist.length && now - f.hist[0].t > 400) f.hist.shift()
           if (f.target) targetAlive = true
           if (f.y > ch + f.r * 1.2 && f.vy > 0) { f.state = 'gone'; continue }
           if (f.y > ch - 10) continue // not cuttable while still below the screen edge
@@ -206,41 +234,56 @@ export function SlashGame({ mode }: { mode: Mode }) {
         } else if (now > st.relaunchAt) { st.relaunchAt = 0; launch(now) }
       }
 
-      const gameView = s.view !== 'camera'
-      if (gameView) { st.avatar.update(st.frame?.pts ?? null, now); st.avatar.drawBody(g) }
-      // draw fruits
+      // 3D: fruits fly and spin; halves fall apart with their cut faces showing
+      const stage = st.stage
+      if (stage) { stage.resize(cw, ch); stage.tick(); stage.syncLayer() }
       for (const f of st.fruits) {
-        if (f.state === 'wait' || f.state === 'gone') continue
-        const im = svgImage(f.w.svg!)
         if (f.state === 'fly') {
+          f.obj.visible = true
+          f.obj.position.copy(stage ? stage.toPlay(f.x, f.y) : new THREE.Vector3())
+          f.obj.scale.setScalar(f.r)
+          f.obj.rotation.x += f.spin.x * dt; f.obj.rotation.y += f.spin.y * dt; f.obj.rotation.z += f.spin.z * dt
           if (f.target && st.phase === 'play' && now - st.waveAt > 2500) { // gentle glow on the called fruit after a while
             g.strokeStyle = 'rgba(255,225,77,.9)'; g.lineWidth = 6 + Math.sin(now / 110) * 2
-            g.beginPath(); g.arc(f.x, f.y, f.r * 1.15, 0, Math.PI * 2); g.stroke()
+            g.beginPath(); g.arc(f.x, f.y, f.r * 1.2, 0, Math.PI * 2); g.stroke()
           }
-          g.save(); g.translate(f.x, f.y); g.rotate(f.rot)
-          if (im.complete) g.drawImage(im, -f.r, -f.r, f.r * 2, f.r * 2)
-          g.restore()
-          // word label under the fruit
           const lang = st.i >= 0 ? plan[st.i].lang : 'en'
-          pill(g, wordLabel(f.w, lang), f.x, f.y + f.r + 16, Math.max(15, f.r * 0.36), '#fff', '#24325F')
+          pill(g, wordLabel(f.w, lang), f.x, f.y + f.r + 18, Math.max(15, f.r * 0.36), '#fff', '#24325F')
         } else if (f.state === 'cut') {
           const e = (now - f.cutAt) / 1000
-          if (e > 1.1) { f.state = 'gone'; continue }
-          const nx = -Math.sin(f.cutAng), ny = Math.cos(f.cutAng)
-          for (const side of [-1, 1]) {
-            g.save()
-            g.globalAlpha = Math.max(0, 1 - e / 1.1)
-            g.translate(f.x + nx * side * e * 140, f.y + ny * side * e * 140 + 500 * e * e)
-            g.rotate(f.cutAng + side * e * 2)
-            g.beginPath(); g.rect(-f.r * 1.5, side < 0 ? -f.r * 1.5 : 0, f.r * 3, f.r * 1.5); g.clip()
-            g.rotate(-f.cutAng)
-            if (im.complete) g.drawImage(im, -f.r, -f.r, f.r * 2, f.r * 2)
-            g.restore()
+          for (const { h, wrap } of f.halves) {
+            h.vel.y -= 1300 * dt
+            wrap.position.x += h.vel.x * dt; wrap.position.y += h.vel.y * dt
+            wrap.rotation.x += h.spin.x * dt; wrap.rotation.y += h.spin.y * dt; wrap.rotation.z += h.spin.z * dt
+            updateHalf(h)
           }
-        }
+          if (e > 1.6) { f.state = 'gone'; for (const { wrap } of f.halves) wrap.removeFromParent(); f.halves = [] }
+        } else if (f.state === 'gone') f.obj.removeFromParent()
       }
-
-      if (gameView) st.avatar.drawHands(g)
+      // a 3D knife in each hand: it points the way the hand is moving
+      if (stage) {
+        const seen = new Set<string>()
+        for (const h of hands) {
+          seen.add(h.id)
+          let k = st.knives.get(h.id)
+          if (!k) { k = { obj: makeKnife(), ang: -0.6 }; stage.layer.add(k.obj); st.knives.set(h.id, k) }
+          const tr = st.trails.get(h.id)
+          if (tr && tr.length > 2) {
+            const a = tr[0], b = tr[tr.length - 1]
+            if (Math.hypot(b.x - a.x, b.y - a.y) > 30) {
+              const target = Math.atan2(-(b.y - a.y), b.x - a.x)
+              let d = target - k.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2
+              k.ang += d * 0.35
+            }
+          }
+          k.obj.visible = true
+          k.obj.position.copy(stage.toPlay(h.x, h.y)).setZ(60)
+          k.obj.rotation.set(0.35, 0.25, k.ang)
+          k.obj.scale.setScalar(Math.max(42, (st.frame?.body?.S ?? cw * 0.22) * 0.6))
+        }
+        for (const [id, k] of st.knives) if (!seen.has(id)) k.obj.visible = false
+        stage.render()
+      }
       // blade trail: only while the hand is really swinging (a resting hand shows nothing)
       for (const tr of st.trails.values()) {
         if (tr.length < 2) continue
@@ -258,12 +301,29 @@ export function SlashGame({ mode }: { mode: Mode }) {
     return () => cancelAnimationFrame(raf)
   }, [cam.phase, begin, cut, launch, plan, say])
 
+  const phaseRef = useRef(cam.phase)
+  phaseRef.current = cam.phase
+  // WebGL stage: the sunset bamboo world in game view, or transparent over the camera image
+  useEffect(() => {
+    const c = glRef.current
+    if (!c) return
+    try { S.current.stage = new Stage3D(c, s.view !== 'camera' ? 'sunset' : null) } catch { S.current.stage = null }
+    const st = S.current
+    let raf = 0
+    const idle = () => { // draw the world while waiting for the camera
+      raf = requestAnimationFrame(idle)
+      if (phaseRef.current === 'ready' || !st.stage) return
+      st.stage.resize(c.clientWidth, c.clientHeight); st.stage.tick(); st.stage.render()
+    }
+    raf = requestAnimationFrame(idle)
+    return () => { cancelAnimationFrame(raf); st.stage?.dispose(); st.stage = null }
+  }, [s.view])
   useEffect(() => () => stopSpeech(), [])
   const exit = () => { stopSpeech(); go({ name: 'minis' }) }
   return (
     <MiniShell title={MINI_INFO.slash.title} done={ui.round + (S.current.phase === 'between' ? 1 : 0)} total={ROUNDS} score={ui.score}
       prompt={ui.waiting ? null : prompt} mood={ui.mood} bubble={ui.bubble} bounce={ui.bounce} canvasRef={canvasRef} cam={cam}
-      mirror={s.facing === 'user'} waiting={ui.waiting} scene="sunset" gameView={s.view !== 'camera'}
+      mirror={s.facing === 'user'} waiting={ui.waiting} glRef={glRef} gameView={s.view !== 'camera'}
       onListen={() => { const r = plan[S.current.i]; if (r) void say(slashPrompt(r.target, r.lang).say, r.lang) }}
       onExit={exit} onBegin={begin} />
   )
@@ -274,16 +334,25 @@ export function SlashGame({ mode }: { mode: Mode }) {
  * Needs: enough travel (not jitter), enough speed, the stroke passing near the centre,
  * and starting AND ending outside the fruit (so touching or holding a hand on it never cuts).
  */
-function slashThrough(tr: { x: number; y: number; t: number }[], f: { x: number; y: number; r: number }, now: number, minSpeed: number, minTravel: number): number | null {
-  if (tr.length < 3) return null
+function slashThrough(tr: { x: number; y: number; t: number }[], f: { r: number; hist: { x: number; y: number; t: number }[] }, now: number, minSpeed: number, minTravel: number): number | null {
+  if (tr.length < 2 || !f.hist.length) return null
   const a = tr[0], b = tr[tr.length - 1]
   if (now - b.t > 60) return null // hand not currently tracked
   const travel = Math.hypot(b.x - a.x, b.y - a.y)
   const span = Math.max(0.001, (b.t - a.t) / 1000)
   if (travel < minTravel || travel / span < minSpeed) return null
-  if (Math.hypot(a.x - f.x, a.y - f.y) < f.r * 0.9 || Math.hypot(b.x - f.x, b.y - f.y) < f.r * 0.9) return null
+  // hand path relative to the (moving) fruit: fruit position at each trail sample's time
+  const at = (t: number) => {
+    const h = f.hist
+    if (t <= h[0].t) return h[0]
+    for (let k = 1; k < h.length; k++) if (h[k].t >= t) { const p = h[k - 1], q = h[k], u = (t - p.t) / Math.max(1e-6, q.t - p.t); return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u } }
+    return h[h.length - 1]
+  }
+  const rel = tr.map(p => { const c = at(p.t); return { x: p.x - c.x, y: p.y - c.y } })
+  const r0 = rel[0], r1 = rel[rel.length - 1]
+  if (Math.hypot(r0.x, r0.y) < f.r * 0.9 || Math.hypot(r1.x, r1.y) < f.r * 0.9) return null
   let close = Infinity
-  for (let k = 1; k < tr.length; k++) close = Math.min(close, segDist(f.x, f.y, tr[k - 1].x, tr[k - 1].y, tr[k].x, tr[k].y))
+  for (let k = 1; k < rel.length; k++) close = Math.min(close, segDist(0, 0, rel[k - 1].x, rel[k - 1].y, rel[k].x, rel[k].y))
   return close < f.r * 0.85 ? Math.atan2(b.y - a.y, b.x - a.x) : null
 }
 

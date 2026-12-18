@@ -5,7 +5,7 @@
 3〜6歳向け（7〜10歳も可）。スマホ / タブレットのカメラの前で「Touch your head!」「りょうてを あげてね！」などの指示どおりに体を動かすと、MediaPipe が端末内で姿勢を認識して正解を判定します。
 
 ## 画面
-プレイ中はカメラ映像を見せず、背景をゲームの世界（青空の丘・お花の庭・夕焼けの竹林）にして、子どもの動きをそのまままねするキツネパーカーのキャラクターを表示します。保護者設定の「プレイ画面」でカメラ映像に切り替えられます。
+プレイ中はカメラ映像を見せず、Three.js（WebGL）の3Dの世界（青空の丘・お花の庭・夕焼けの竹林）を表示します。自分の手の位置は、からだあそびでは光る点、もぐらタッチでは3Dのハンマー、スラッシュでは3Dのナイフで分かります。フルーツ・もぐら・浮かぶ島はすべて3Dモデル（コードで生成）です。保護者設定の「プレイ画面」でカメラ映像に切り替えられます。
 
 ## ミニゲーム
 - **ことば もぐらタッチ**：自分のまわりに出てくるもぐらの看板（いろ・かず・かたち）から、言われたものを手でタッチ
@@ -32,7 +32,7 @@ npm run build      # dist/ を生成
 `npm run dev` で `?mock` を付けると、カメラ認識の代わりに `window.__mockPose` のランドマークを使うテスト用モードになります（E2Eテスト用。本番ビルドには含まれません）。
 
 ## 構成
-React 18 + TypeScript + Vite + Tailwind CSS + Framer Motion + MediaPipe Tasks Vision (Pose Landmarker lite, Hand Landmarker) + Web Speech API + WebAudio + localStorage
+React 18 + TypeScript + Vite + Tailwind CSS + Framer Motion + Three.js + MediaPipe Tasks Vision (Pose Landmarker lite, Hand Landmarker) + Web Speech API + WebAudio + localStorage
 
 | ファイル | 役割 |
 |---|---|

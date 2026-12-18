@@ -5,20 +5,25 @@ import type { Mood } from '../components/Mascot'
 import { PRAISE_EN, PRAISE_JA, type Lang } from '../data/actions'
 import type { Mode } from '../data/stages'
 import { COLORS, NUMBERS, SHAPES, touchPrompt, wordLabel, type Word } from '../data/words'
-import { MOLE_SVG, svgImage } from '../lib/art'
+import * as THREE from 'three'
 import { burst, drawFloaters, drawParticles, easeOutBack, fitCanvas, HandCursors, pill, type Floater, type Particle } from '../lib/fx'
 import { langFor, MINI_INFO, pickOther, saveMini, type MiniResult } from '../lib/mini'
 import { sfx } from '../lib/sfx'
 import { speak, stopSpeech } from '../lib/speech'
 import { useCameraPose, type Frame } from '../lib/useCameraPose'
-import { Avatar } from '../lib/avatar'
+import { Stage3D } from '../three/stage'
+import { makeHammer, makeIsland, makeMole, makeSign } from '../three/props'
 
 const ROUNDS = 12
 const HINT_AFTER = 7000
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 
 interface Round { target: Word; others: Word[]; lang: Lang }
-interface Mole { w: Word; x: number; y: number; r: number; born: number; state: 'up' | 'hit' | 'miss' | 'down'; st: number; dwell: number; target: boolean }
+interface Mole {
+  w: Word; x: number; y: number; r: number; born: number; state: 'up' | 'hit' | 'miss' | 'down'; st: number; dwell: number; target: boolean
+  /** 3D: root sits on the island's hole; pop holds the mole + sign that rise out of it */
+  root: THREE.Group; island: THREE.Group; pop: THREE.Group; mole: THREE.Group; sign: THREE.Group
+}
 
 /** easy → harder: colours with 2 moles, then numbers/shapes with 3, then everything with 4 */
 function buildPlan(mode: Mode): Round[] {
@@ -62,11 +67,12 @@ export function MoleGame({ mode }: { mode: Mode }) {
   const s = save.settings
   const plan = useMemo(() => buildPlan(mode), [mode])
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const glRef = useRef<HTMLCanvasElement>(null)
   const [ui, setUi] = useState({ round: 0, score: 0, mood: 'idle' as Mood, bubble: '', bounce: 0, waiting: true })
   const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
   const S = useRef({
     i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', moles: [] as Mole[], parts: [] as Particle[], floats: [] as Floater[],
-    cursors: new HandCursors(), avatar: new Avatar(), frame: null as Frame | null, startAt: 0, hinted: false, handSeen: 0,
+    cursors: new HandCursors(), stage: null as Stage3D | null, hammers: new Map<string, { obj: THREE.Group; swingAt: number }>(), frame: null as Frame | null, startAt: 0, hinted: false, handSeen: 0,
     score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
   })
   // test harness (dev server only): lets the browser test read where objects are
@@ -100,7 +106,16 @@ export function MoleGame({ mode }: { mode: Mode }) {
     const words = [r.target, ...r.others].sort(() => Math.random() - 0.5)
     const { pts, r: rad } = spots(st.frame, c.clientWidth, c.clientHeight, words.length)
     const now = performance.now()
-    st.moles = words.map((w, k) => ({ w, x: pts[k].x, y: pts[k].y, r: rad, born: now + k * 140, state: 'up', st: now, dwell: 0, target: w.id === r.target.id }))
+    for (const m of st.moles) m.root.removeFromParent()
+    st.moles = words.map((w, k) => {
+      const root = new THREE.Group(), pop = new THREE.Group()
+      const island = makeIsland(); island.rotation.x = 0.5; island.scale.setScalar(0.001)
+      const mole = makeMole(); mole.position.y = rad * 0.42; mole.scale.setScalar(rad * 0.8)
+      const sign = makeSign(w); sign.position.y = rad * 1.55; sign.scale.setScalar(rad)
+      pop.add(mole, sign); root.add(island, pop); root.visible = false
+      st.stage?.layer.add(root)
+      return { w, x: pts[k].x, y: pts[k].y, r: rad, born: now + k * 140, state: 'up' as const, st: now, dwell: 0, target: w.id === r.target.id, root, island, pop, mole, sign }
+    })
     st.i = i; st.phase = 'play'; st.startAt = now; st.hinted = false
     const p = touchPrompt(r.target, r.lang)
     setPrompt({ show: p.show, lang: r.lang, word: r.target, key: i })
@@ -121,6 +136,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
     if (m.target) {
       st.phase = 'between'
       m.state = 'hit'; m.st = now
+      for (const hm of st.hammers.values()) hm.swingAt = now
       for (const o of st.moles) if (o !== m && o.state === 'up') { o.state = 'down'; o.st = now + 250 }
       const fast = now - st.startAt < 3000
       st.combo++
@@ -152,14 +168,13 @@ export function MoleGame({ mode }: { mode: Mode }) {
   useEffect(() => {
     if (cam.phase !== 'ready') return
     let raf = 0, last = performance.now()
-    const mole = svgImage(MOLE_SVG)
     const loop = () => {
       raf = requestAnimationFrame(loop)
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const c = canvasRef.current
       if (!c) return
-      const { g } = fitCanvas(c)
+      const { g, cw, ch } = fitCanvas(c)
       const st = S.current
       const hands = st.cursors.list(now)
 
@@ -182,68 +197,60 @@ export function MoleGame({ mode }: { mode: Mode }) {
         }
       }
 
-      const gameView = s.view !== 'camera'
-      if (gameView) { st.avatar.update(st.frame?.pts ?? null, now); st.avatar.drawBody(g) }
-      // draw moles
+      const stage = st.stage
+      if (stage) { stage.resize(cw, ch); stage.tick(); stage.syncLayer() }
       for (const m of st.moles) {
         const t = now - m.born
+        const r = m.r
+        m.root.visible = t >= 0
         if (t < 0) continue
-        let dy = (1 - easeOutBack(Math.min(1, t / 300))) * m.r * 2.6
-        let alpha = 1, scale = 1, shake = 0
-        if (m.state === 'down') dy = Math.min(1, Math.max(0, (now - m.st) / 260)) * m.r * 2.8
-        if (m.state === 'miss') { const e = (now - m.st) / 1000; shake = Math.sin(e * 40) * 6 * Math.max(0, 1 - e); if (e > 0.9) { m.state = 'down'; m.st = now } }
-        if (m.state === 'hit') { const e = Math.min(1, (now - m.st) / 450); scale = 1 + e * 0.5; alpha = 1 - e }
-        const x = m.x + shake, y = m.y + dy, r = m.r
-        const holeY = m.y + r * 1.55
-        // hole
-        g.fillStyle = 'rgba(40,24,14,.9)'
-        g.beginPath(); g.ellipse(m.x, holeY, r * 0.95, r * 0.3, 0, 0, Math.PI * 2); g.fill()
-        g.save()
-        g.beginPath(); g.rect(m.x - r * 2, 0, r * 4, holeY); g.clip()
-        // mole + stick
-        if (mole.complete) g.drawImage(mole, x - r * 0.8, y + r * 0.45, r * 1.6, r * 1.6)
-        g.fillStyle = '#8A5A3C'; g.fillRect(x - 3, y + r * 0.6, 6, r * 0.5)
-        // sign
-        g.globalAlpha = alpha
-        g.translate(x, y); g.scale(scale, scale)
-        const isTarget = m.target && st.phase === 'play'
-        if (isTarget && st.hinted) {
+        if (stage) m.root.position.copy(stage.toPlay(m.x, m.y + r * 1.55))
+        // island pops in, then the mole rises out of the hole
+        m.island.scale.setScalar(r * 0.95 * Math.max(0.001, easeOutBack(Math.min(1, t / 260))))
+        let rise = easeOutBack(Math.min(1, Math.max(0, (t - 80) / 320)))
+        let wobble = 0, squash = 1, signScale = 1, signSpin = 0
+        if (m.state === 'down') { const e = Math.min(1, (now - m.st) / 300); rise = 1 - e; m.island.scale.setScalar(r * 0.95 * Math.max(0.001, 1 - Math.max(0, e - 0.4) / 0.6)) }
+        if (m.state === 'miss') { const e = (now - m.st) / 1000; wobble = Math.sin(e * 34) * 0.25 * Math.max(0, 1 - e); if (e > 0.9) { m.state = 'down'; m.st = now } }
+        if (m.state === 'hit') { const e = Math.min(1, (now - m.st) / 600); squash = 1 - 0.45 * Math.sin(Math.min(1, e * 3) * Math.PI); signScale = 1 + e * 0.5; signSpin = e * Math.PI * 2; if (e > 0.75) signScale *= Math.max(0.001, 1 - (e - 0.75) / 0.25) }
+        m.pop.position.y = (rise - 1) * r * 2.2
+        m.pop.scale.setScalar(Math.max(0.001, 0.3 + 0.7 * Math.min(1, rise)))
+        m.pop.rotation.z = wobble
+        m.mole.scale.set(r * 0.8 * (2 - squash), r * 0.8 * squash, r * 0.8)
+        m.sign.scale.setScalar(r * signScale); m.sign.rotation.y = signSpin
+        // 2D overlay: hint glow, touch progress, word labels
+        if (m.state === 'up' && m.target && st.phase === 'play' && st.hinted) {
           g.strokeStyle = '#FFE14D'; g.lineWidth = 7 + Math.sin(now / 120) * 3
-          g.beginPath(); g.arc(0, 0, r + 9, 0, Math.PI * 2); g.stroke()
-        }
-        g.fillStyle = '#fff'; g.strokeStyle = '#24325F'; g.lineWidth = 4
-        g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke()
-        const w = m.w
-        if (w.cat === 'color') {
-          g.fillStyle = w.color!; g.beginPath(); g.arc(0, 0, r * 0.78, 0, Math.PI * 2); g.fill()
-          g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-r * 0.28, -r * 0.3, r * 0.18, r * 0.11, -0.6, 0, Math.PI * 2); g.fill()
-        } else if (w.cat === 'number') {
-          g.fillStyle = '#24325F'; g.font = `900 ${r * 1.05}px "M PLUS Rounded 1c", system-ui, sans-serif`
-          g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(w.n), 0, -r * 0.1)
-          for (let k = 0; k < w.n!; k++) { g.fillStyle = '#FF8A3D'; g.beginPath(); g.arc((k - (w.n! - 1) / 2) * r * 0.2, r * 0.58, r * 0.07, 0, Math.PI * 2); g.fill() }
-        } else {
-          const im = svgImage(w.svg!)
-          if (im.complete) g.drawImage(im, -r * 0.72, -r * 0.72, r * 1.44, r * 1.44)
+          g.beginPath(); g.arc(m.x, m.y, r + 12, 0, Math.PI * 2); g.stroke()
         }
         if (m.dwell > 0 && m.state === 'up') {
-          g.strokeStyle = '#22C3A6'; g.lineWidth = 6
-          g.beginPath(); g.arc(0, 0, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.dwell / 0.12)); g.stroke()
+          g.strokeStyle = '#22C3A6'; g.lineWidth = 7
+          g.beginPath(); g.arc(m.x, m.y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.dwell / 0.12)); g.stroke()
         }
-        g.restore()
-        g.globalAlpha = 1
-        // label after a wrong touch, or on the correct one
         if ((m.state === 'miss' || m.state === 'hit') && st.i >= 0) {
-          const lang = plan[st.i].lang
-          const txt = wordLabel(w, lang)
-          pill(g, txt, m.x, m.y - r - 27, Math.max(18, r * 0.5), m.state === 'hit' ? '#FFC93C' : '#fff', '#24325F')
+          pill(g, wordLabel(m.w, plan[st.i].lang), m.x, m.y - r - 30, Math.max(18, r * 0.5), m.state === 'hit' ? '#FFC93C' : '#fff', '#24325F')
         }
-        // front rim of the hole
-        g.strokeStyle = '#7A5236'; g.lineWidth = 5
-        g.beginPath(); g.ellipse(m.x, holeY, r * 0.95, r * 0.3, 0, 0.1, Math.PI - 0.1); g.stroke()
       }
+      for (const m of st.moles) if (m.state === 'down' && now - m.st > 400) m.root.removeFromParent()
       st.moles = st.moles.filter(m => !(m.state === 'down' && now - m.st > 400))
 
-      if (gameView) st.avatar.drawHands(g)
+      // a toy hammer in each hand; it swings when a mole is bopped
+      if (stage) {
+        const seen = new Set<string>()
+        const size = Math.max(24, (st.frame?.body?.S ?? cw * 0.22) * 0.34)
+        for (const h of hands) {
+          seen.add(h.id)
+          let hm = st.hammers.get(h.id)
+          if (!hm) { hm = { obj: makeHammer(), swingAt: 0 }; stage.layer.add(hm.obj); st.hammers.set(h.id, hm) }
+          const e = Math.min(1, (now - hm.swingAt) / 260)
+          const swing = e < 1 ? Math.sin(e * Math.PI) * 1.1 : 0
+          hm.obj.visible = true
+          hm.obj.position.copy(stage.toPlay(h.x, h.y)).setZ(80)
+          hm.obj.rotation.set(0.25, h.id === 'L' ? -0.3 : 0.3, (h.id === 'L' ? 0.55 : -0.55) * (1 - swing) + (h.id === 'L' ? -1 : 1) * swing * 0.6)
+          hm.obj.scale.setScalar(size)
+        }
+        for (const [id, hm] of st.hammers) if (!seen.has(id)) hm.obj.visible = false
+        stage.render()
+      }
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
     }
@@ -251,13 +258,30 @@ export function MoleGame({ mode }: { mode: Mode }) {
     return () => cancelAnimationFrame(raf)
   }, [cam.phase, begin, hit, plan, say])
 
+  const phaseRef = useRef(cam.phase)
+  phaseRef.current = cam.phase
+  // WebGL stage: the garden world in game view, or transparent over the camera image
+  useEffect(() => {
+    const c = glRef.current
+    if (!c) return
+    try { S.current.stage = new Stage3D(c, s.view !== 'camera' ? 'garden' : null) } catch { S.current.stage = null }
+    const st = S.current
+    let raf = 0
+    const idle = () => {
+      raf = requestAnimationFrame(idle)
+      if (phaseRef.current === 'ready' || !st.stage) return
+      st.stage.resize(c.clientWidth, c.clientHeight); st.stage.tick(); st.stage.render()
+    }
+    raf = requestAnimationFrame(idle)
+    return () => { cancelAnimationFrame(raf); st.stage?.dispose(); st.stage = null }
+  }, [s.view])
   useEffect(() => () => stopSpeech(), [])
 
   const exit = () => { stopSpeech(); go({ name: 'minis' }) }
   return (
     <MiniShell title={MINI_INFO.mole.title} done={ui.round + (S.current.phase === 'between' ? 1 : 0)} total={ROUNDS} score={ui.score}
       prompt={ui.waiting ? null : prompt} mood={ui.mood} bubble={ui.bubble} bounce={ui.bounce} canvasRef={canvasRef} cam={cam}
-      mirror={s.facing === 'user'} waiting={ui.waiting} scene="garden" gameView={s.view !== 'camera'}
+      mirror={s.facing === 'user'} waiting={ui.waiting} glRef={glRef} gameView={s.view !== 'camera'}
       onListen={() => { const r = plan[S.current.i]; if (r) void say(touchPrompt(r.target, r.lang).say, r.lang) }}
       onExit={exit} onBegin={begin} />
   )

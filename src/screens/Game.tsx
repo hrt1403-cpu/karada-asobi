@@ -13,8 +13,7 @@ import { buildQueue, CLEAR_BONUS, levelFor, PERFECT_BONUS, pointsFor, starsFor, 
 import { sfx } from '../lib/sfx'
 import { hasVoice, speak, stopSpeech } from '../lib/speech'
 import { camErrorKind, loadHands, loadPose, openCamera, type CamError } from '../lib/vision'
-import { Avatar } from '../lib/avatar'
-import { World } from '../components/World'
+import { World3D } from '../components/World3D'
 
 export interface GameResult {
   mode: Mode; stage: number; score: number; correct: number; misses: number; total: number
@@ -285,7 +284,6 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     let handFrame = 0
     let cachedHands: HandSet[] | undefined
     const anchor = new FaceAnchor()
-    const avatar = new Avatar()
     let waitingSince = 0
     let lastClaps = 0, lastProgress = 0
     const loop = () => {
@@ -345,18 +343,26 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       g.clearRect(0, 0, cw, ch)
       const gameView = settingsRef.current.view !== 'camera'
-      if (!lm) { avatar.update(null, performance.now()); return }
+      if (!lm) return
       if (!gameView && !settingsRef.current.skeleton && phaseRef.current !== 'waiting') return
-      // game view: fit the camera frame below the question card so the avatar's head stays visible
+      // game view: fit the camera frame below the question card
       const top = gameView ? 150 : 0, ah = ch - top
       const sc = Math.max(cw / vw, ah / vh)
       const ox = (cw - vw * sc) / 2, oy = top + (ah - vh * sc) / 2
       const mirror = settingsRef.current.facing === 'user'
       const P = (i: number) => { const x = lm[i].x * vw * sc + ox; return { x: mirror ? cw - x : x, y: lm[i].y * vh * sc + oy, v: lm[i].visibility ?? 1 } }
       if (gameView) {
-        // game world: the child appears as the fox-hoodie avatar that copies their pose
-        avatar.update(lm.map((_, i) => P(i)), performance.now())
-        avatar.drawBody(g); avatar.drawHands(g)
+        // game world: only glowing dots show where the child's hands are
+        for (const [w, ix] of [[15, 19], [16, 20]]) {
+          const a = P(w), b = P(ix)
+          if (a.v < 0.3) continue
+          const x = b.v >= 0.3 ? (a.x + b.x) / 2 : a.x, y = b.v >= 0.3 ? (a.y + b.y) / 2 : a.y
+          const glow = g.createRadialGradient(x, y, 4, x, y, 34)
+          glow.addColorStop(0, 'rgba(255,230,90,.9)'); glow.addColorStop(1, 'rgba(255,230,90,0)')
+          g.fillStyle = glow; g.beginPath(); g.arc(x, y, 34, 0, Math.PI * 2); g.fill()
+          g.fillStyle = '#FFD23C'; g.strokeStyle = '#fff'; g.lineWidth = 4
+          g.beginPath(); g.arc(x, y, 13, 0, Math.PI * 2); g.fill(); g.stroke()
+        }
       } else {
       g.lineCap = 'round'
       g.lineWidth = 7
@@ -418,7 +424,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
 
       {/* camera stage */}
       <div ref={boxRef} className="relative flex-1 overflow-hidden rounded-[28px] bg-[#101736]">
-        {settings.view !== 'camera' && <World scene="meadow" />}
+        {settings.view !== 'camera' && <World3D kind="meadow" />}
         {/* the camera keeps running for recognition; in game view its image is simply not shown */}
         <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ transform: settings.facing === 'user' ? 'scaleX(-1)' : undefined, opacity: settings.view !== 'camera' ? 0 : 1 }} />
         <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
