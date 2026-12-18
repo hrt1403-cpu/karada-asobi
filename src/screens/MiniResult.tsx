@@ -45,7 +45,7 @@ export function MiniResult({ result: r }: { result: R }) {
             <span className="text-lg font-black">ポイント</span>
             <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
           </div>
-          <div className="text-sm font-bold text-ink/70">{r.game === 'slash' ? `きった くだもの ${r.correct}こ` : `せいかい ${r.correct} / ${r.total}`}・ベスト {r.best}</div>
+          <div className="text-sm font-bold text-ink/70">{r.game === 'slash' ? `きった くだもの ${r.correct}こ` : r.game === 'keeper' ? `セーブ ${r.correct} / ${r.total}` : `せいかい ${r.correct} / ${r.total}`}・ベスト {r.best}</div>
           {r.newStickers.length > 0 && (
             <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
               <div className="font-black">シール ゲット！</div>
@@ -59,6 +59,7 @@ export function MiniResult({ result: r }: { result: R }) {
               </div>
             </div>
           )}
+          {r.learned.length > 0 && (
           <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
             <div className="text-sm font-black text-ink/70">{r.game === 'slash' ? 'きった くだもの' : 'きょう あつめた ことば'}</div>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
@@ -70,9 +71,10 @@ export function MiniResult({ result: r }: { result: R }) {
               ))}
             </div>
           </div>
+          )}
         </div>
         <div className="mt-4 grid w-full grid-cols-2 gap-3 pb-4">
-          <BigButton onClick={() => go({ name: r.game === 'mole' ? 'mole' : 'slash', mode: r.mode, run: Date.now() })} color="#24325F" className="text-xl">もういちど</BigButton>
+          <BigButton onClick={() => go({ name: r.game, mode: r.mode, run: Date.now() })} color="#24325F" className="text-xl">もういちど</BigButton>
           <BigButton onClick={() => go({ name: r.newStickers.length ? 'stickers' : 'minis' })} color="rgba(255,255,255,.25)" className="text-xl">{r.newStickers.length ? 'シールちょう' : 'ミニゲーム'}</BigButton>
         </div>
       </div>

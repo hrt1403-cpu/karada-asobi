@@ -1,6 +1,6 @@
-import { FRUIT_SVG, SHAPE_SVG } from '../lib/art'
+import { DIR_SVG, FRUIT_SVG, SHAPE_SVG } from '../lib/art'
 
-export type Cat = 'color' | 'number' | 'shape' | 'fruit'
+export type Cat = 'color' | 'number' | 'shape' | 'fruit' | 'dir'
 
 export interface Word {
   id: string
@@ -54,3 +54,7 @@ export function slashPrompt(w: Word, lang: 'en' | 'ja') {
   return { show: `「${w.ja}」を きって！`, say: `${w.jaSay}を 切って！` }
 }
 export const wordLabel = (w: Word, lang: 'en' | 'ja') => (lang === 'en' ? w.en : w.ja)
+
+/** directions for the goalkeeper game (the child's own left/right; the screen is a mirror) */
+const D = (id: string, en: string, ja: string, jaSay: string): Word => ({ id, cat: 'dir', en, ja, jaSay, svg: DIR_SVG[id] })
+export const DIRECTIONS: Word[] = [D('left', 'left', 'ひだり', '左'), D('right', 'right', 'みぎ', '右'), D('up', 'up', 'うえ', '上'), D('down', 'down', 'した', '下'), D('middle', 'middle', 'まんなか', '真ん中')]

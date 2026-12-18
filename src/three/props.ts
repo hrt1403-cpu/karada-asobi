@@ -115,3 +115,83 @@ export function makeKnife() {
   handle.rotation.z = Math.PI / 2; handle.position.x = -1.55; g.add(handle)
   return g
 }
+
+/** Football with a classic black-and-white panel pattern (radius 1). */
+let ballTex: THREE.Texture | null = null
+export function makeBall(kind: 'normal' | 'fire' | 'gold' = 'normal') {
+  ballTex ??= (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256
+    const g = c.getContext('2d')!
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 256)
+    g.fillStyle = '#1f2433'
+    const pent = (cx: number, cy: number, r: number) => { g.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) } g.closePath(); g.fill() }
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) pent(i * 85 + (row % 2) * 42 + 20, 40 + row * 88, row === 1 ? 26 : 20)
+    g.strokeStyle = '#c9ccd6'; g.lineWidth = 2
+    for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(i * 43, 0); g.lineTo(i * 43 + 30, 256); g.stroke() }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace
+    return t
+  })()
+  const mat = kind === 'gold'
+    ? new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: 0.2, emissive: 0x6a4000, emissiveIntensity: 0.4, map: ballTex })
+    : kind === 'fire'
+      ? new THREE.MeshStandardMaterial({ color: 0xffa060, roughness: 0.35, emissive: 0xff4a00, emissiveIntensity: 0.6, map: ballTex })
+      : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, map: ballTex })
+  return new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat)
+}
+
+/** Goalkeeper glove (palm faces the camera); the palm centre is at the origin. Unit ≈ palm half-height. */
+let gloveT: THREE.Group | null = null
+export function makeGlove() {
+  gloveT ??= (() => {
+    const g = new THREE.Group()
+    const main = std(0x22c55e, { roughness: 0.45 }), palm = std(0xf8fafc, { roughness: 0.6 }), cuff = std(0x1f2937, { roughness: 0.5 })
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.5, 2, 2, 1), main); g.add(back)
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.3, 0.12), palm); pad.position.z = 0.3; g.add(pad)
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.75, 4, 10), main)
+      f.position.set(-0.55 + i * 0.37, 1.15 + (i === 1 || i === 2 ? 0.08 : 0), 0); g.add(f)
+      const tip = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.6, 4, 10), palm); tip.position.set(-0.55 + i * 0.37, 1.1, 0.14); tip.scale.z = 0.5; g.add(tip)
+    }
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.6, 4, 10), main); thumb.position.set(-0.95, 0.1, 0.1); thumb.rotation.z = 0.8; g.add(thumb)
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.7, 0.5, 18), cuff); c.position.y = -1.0; g.add(c)
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.71, 0.06, 8, 24), std(0xffc93c)); stripe.rotation.x = Math.PI / 2; stripe.position.y = -0.95; g.add(stripe)
+    return g
+  })()
+  return gloveT.clone(true)
+}
+
+/** Bear striker in a jersey; feet at the origin, about 2.4 units tall. The kicking leg is userData.leg. */
+export function makeKicker() {
+  const g = new THREE.Group()
+  const fur = std(0xb7794a, { roughness: 0.7 }), shirt = std(0x3d8bff, { roughness: 0.6 }), shorts = std(0xffffff), dark = std(0x2b2b3a, { roughness: 0.3 })
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.5, 6, 14), shirt); body.position.y = 1.15; g.add(body)
+  const num = new THREE.Mesh(new THREE.CircleGeometry(0.22, 18), shorts); num.position.set(0, 1.2, 0.46); g.add(num)
+  const pants = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.3, 14), shorts); pants.position.y = 0.7; g.add(pants)
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 18), fur); head.position.y = 1.95; g.add(head)
+  for (const sd of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), fur); ear.position.set(sd * 0.34, 2.32, 0); g.add(ear)
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), dark); eye.position.set(sd * 0.16, 2.02, 0.43); g.add(eye)
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.5, 4, 10), shirt); arm.position.set(sd * 0.55, 1.2, 0); arm.rotation.z = sd * 0.5; g.add(arm)
+  }
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), std(0xf3d9b8)); muzzle.position.set(0, 1.88, 0.4); muzzle.scale.z = 0.6; g.add(muzzle)
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), dark); nose.position.set(0, 1.93, 0.52); g.add(nose)
+  const legs: THREE.Group[] = []
+  for (const sd of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(sd * 0.2, 0.6, 0)
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.35, 4, 10), fur); leg.position.y = -0.28; hip.add(leg)
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.38), dark); boot.position.set(0, -0.55, 0.07); hip.add(boot)
+    g.add(hip); legs.push(hip)
+  }
+  g.userData.leg = legs[1]
+  return g
+}
+
+/** Goal frame posts (white) around the screen edges; dimensions in play units (px). */
+export function makeGoalFrame(cw: number, ch: number) {
+  const g = new THREE.Group()
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+  const r = Math.max(7, cw * 0.022)
+  for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, ch * 1.2, 16), m); p.position.set(sd * (cw / 2 - r * 0.6), -ch * 0.1, 10); g.add(p) }
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, cw, 16), m); bar.rotation.z = Math.PI / 2; bar.position.set(0, ch / 2 - r * 0.6, 10); g.add(bar)
+  return g
+}

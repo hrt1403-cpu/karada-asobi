@@ -1,7 +1,7 @@
 // Stylised 3D backdrops: sky gradient, rolling ground, trees / bamboo, clouds, sun. Low-poly and cheap.
 import * as THREE from 'three'
 
-export type WorldKind = 'meadow' | 'garden' | 'sunset'
+export type WorldKind = 'meadow' | 'garden' | 'sunset' | 'stadium'
 export interface WorldHandle { tick: (t: number, cam: THREE.Camera) => void }
 
 function skyTexture(stops: [number, string][]) {
@@ -82,6 +82,7 @@ function bamboo(h: number) {
 }
 
 export function buildWorld(kind: WorldKind, scene: THREE.Scene): WorldHandle {
+  if (kind === 'stadium') return buildStadium(scene)
   const sunset = kind === 'sunset'
   scene.background = skyTexture(sunset
     ? [[0, '#4B3BC8'], [0.45, '#C65BC7'], [0.7, '#FF7A8A'], [1, '#FFC46B']]
@@ -150,4 +151,58 @@ export function buildWorld(kind: WorldKind, scene: THREE.Scene): WorldHandle {
       cam.position.y = 230 + Math.sin(t * 0.23) * 10
     },
   }
+}
+
+/** Football stadium at dusk: striped pitch with lines, packed stands, floodlights. Seen from the goal. */
+function buildStadium(scene: THREE.Scene): WorldHandle {
+  scene.background = skyTexture([[0, '#1B2A6B'], [0.5, '#3E62C2'], [1, '#9CC8FF']])
+  scene.fog = new THREE.Fog(0x6f93d8, 4000, 12000)
+  scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x2f6b2f, 1.3))
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(0.4, 1.2, 0.8); scene.add(key)
+  // pitch with mowing stripes
+  const stripes = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 1024
+    const g = c.getContext('2d')!
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#3f9e3f' : '#4cb34a'; g.fillRect(0, i * 64, 64, 64) }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping
+    return t
+  })()
+  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.95 }))
+  pitch.rotation.x = -Math.PI / 2; pitch.position.z = -3800; scene.add(pitch)
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff })
+  const line = (w: number, d: number, x: number, z: number) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), white); m.rotation.x = -Math.PI / 2; m.position.set(x, 1, z); scene.add(m) }
+  line(4000, 16, 0, -200) // goal line
+  line(3300, 16, 0, -1700); line(16, 1500, -1650, -950); line(16, 1500, 1650, -950) // penalty box
+  line(1500, 16, 0, -750); line(16, 550, -750, -475); line(16, 550, 750, -475) // goal area
+  const spot = new THREE.Mesh(new THREE.CircleGeometry(22, 20), white); spot.rotation.x = -Math.PI / 2; spot.position.set(0, 1, -1150); scene.add(spot)
+  const arc = new THREE.Mesh(new THREE.RingGeometry(900, 916, 48, 1, Math.PI * 0.2, Math.PI * 0.6), white); arc.rotation.x = -Math.PI / 2; arc.position.set(0, 1, -1150); arc.rotation.z = Math.PI; scene.add(arc)
+  // stands packed with a colourful crowd
+  const crowd = (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256
+    const g = c.getContext('2d')!
+    g.fillStyle = '#26315e'; g.fillRect(0, 0, 1024, 256)
+    const cols = ['#ff5e4d', '#ffc93c', '#ffffff', '#3d8bff', '#22c3a6', '#ff8fb8', '#8b6cff']
+    for (let y = 6; y < 256; y += 13) for (let x = 4 + (y % 2) * 6; x < 1024; x += 12) { g.fillStyle = cols[Math.floor(Math.random() * cols.length)]; g.beginPath(); g.arc(x, y, 4.2, 0, Math.PI * 2); g.fill() }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1)
+    return t
+  })()
+  const standMat = new THREE.MeshStandardMaterial({ map: crowd, roughness: 1 })
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(9000, 1300, 900), [standMat, standMat, new THREE.MeshStandardMaterial({ color: 0x1d2550 }), standMat, standMat, standMat])
+  stand.position.set(0, 500, -6600); stand.rotation.x = 0.35; scene.add(stand)
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(9400, 60, 1300), new THREE.MeshStandardMaterial({ color: 0xdde3f0, roughness: 0.6 }))
+  roof.position.set(0, 1350, -6900); scene.add(roof)
+  const board = new THREE.Mesh(new THREE.BoxGeometry(8000, 90, 20), new THREE.MeshStandardMaterial({ color: 0xff5e4d, emissive: 0xff5e4d, emissiveIntensity: 0.5 }))
+  board.position.set(0, 45, -5600); scene.add(board)
+  for (const sd of [-1, 1]) { // side stands
+    const side = new THREE.Mesh(new THREE.BoxGeometry(900, 1000, 6000), standMat)
+    side.position.set(sd * 4300, 400, -3500); side.rotation.z = sd * 0.3; scene.add(side)
+  }
+  // floodlights
+  for (const x of [-3800, 3800]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(30, 40, 2600, 8), new THREE.MeshStandardMaterial({ color: 0x9aa3b5 }))
+    pole.position.set(x, 1300, -6200); scene.add(pole)
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(600, 300, 60), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6d0, emissiveIntensity: 2 }))
+    lamp.position.set(x, 2650, -6150); scene.add(lamp)
+  }
+  return { tick() {} }
 }

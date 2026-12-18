@@ -3,7 +3,7 @@ import type { Mode } from '../data/stages'
 import type { Word } from '../data/words'
 import type { SaveData } from './storage'
 
-export type MiniId = 'mole' | 'slash'
+export type MiniId = 'mole' | 'slash' | 'keeper'
 
 export interface MiniResult {
   game: MiniId; mode: Mode; score: number; correct: number; misses: number; total: number
@@ -12,6 +12,7 @@ export interface MiniResult {
 
 export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: string; sticker: string }> = {
   mole: { title: 'ことば もぐらタッチ', sub: 'いわれた もぐらを タッチ！ いろ・かず・かたち', color: '#22A06B', sticker: 'mole' },
+  keeper: { title: 'シュート キーパー', sub: '60びょうで つぎつぎ とんでくる シュートを てで とめよう！', color: '#1F8A4C', sticker: 'ball' },
   slash: { title: 'ことば スラッシュ', sub: '60びょうで くだものを きりまくれ！ きんの りんごは 50てん！', color: '#FF5E4D', sticker: 'watermelon' },
 }
 

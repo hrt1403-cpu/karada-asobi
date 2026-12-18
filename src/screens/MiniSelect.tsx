@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useStore } from '../App'
 import { Icon, IconButton, tapFx } from '../components/ui'
 import type { Mode } from '../data/stages'
-import { FRUIT_SVG, MOLE_SVG, svgUrl } from '../lib/art'
+import { BALL_SVG, FRUIT_SVG, MOLE_SVG, svgUrl } from '../lib/art'
 import { MINI_INFO, type MiniId } from '../lib/mini'
 
 const LANGS: [Mode, string][] = [['en', 'English'], ['ja', 'にほんご'], ['mix', 'ミックス']]
@@ -13,6 +13,12 @@ function Art({ id }: { id: MiniId }) {
     <div className="relative h-[92px] w-[92px]">
       <div className="absolute left-1/2 top-0 grid h-12 w-12 -translate-x-1/2 place-items-center rounded-full border-4 border-ink bg-white"><span className="h-8 w-8 rounded-full bg-[#F23B3B]" /></div>
       <img src={svgUrl(MOLE_SVG)} className="absolute bottom-0 left-1/2 w-16 -translate-x-1/2" alt="" />
+    </div>
+  )
+  if (id === 'keeper') return (
+    <div className="relative h-[92px] w-[92px]">
+      <div className="absolute inset-x-1 top-1 h-[70px] rounded-t-lg border-[5px] border-b-0 border-white" style={{ backgroundImage: 'repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 10px),repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 2px,transparent 2px 10px)' }} />
+      <img src={svgUrl(BALL_SVG)} className="absolute bottom-0 left-1/2 w-14 -translate-x-1/2" alt="" />
     </div>
   )
   return (
@@ -53,7 +59,7 @@ export function MiniSelect() {
             const info = MINI_INFO[id]
             return (
               <motion.button key={id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}
-                onClick={() => { tapFx(); go({ name: id === 'mole' ? 'mole' : 'slash', mode, run: Date.now() }) }}
+                onClick={() => { tapFx(); go({ name: id, mode, run: Date.now() }) }}
                 className="btn3d flex items-center gap-4 rounded-[30px] bg-white p-4 text-left text-ink">
                 <div className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-[24px]" style={{ background: info.color + '22' }}><Art id={id} /></div>
                 <div className="min-w-0">

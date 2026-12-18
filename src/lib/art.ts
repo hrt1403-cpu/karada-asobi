@@ -25,6 +25,13 @@ export const SHAPE_SVG: Record<string, string> = {
   heart: wrap(`<path d="M50 86 C18 64 8 46 16 30 C24 16 44 18 50 32 C56 18 76 16 84 30 C92 46 82 64 50 86 Z" fill="#FF5E7A" ${OL}/>`),
 }
 
+const arrow = (rot: number) => wrap(`<g transform="rotate(${rot} 50 50)"><path d="M50 10 L86 50 H64 V88 H36 V50 H14 Z" fill="#3D8BFF" ${OL}/></g>`)
+export const DIR_SVG: Record<string, string> = {
+  up: arrow(0), right: arrow(90), down: arrow(180), left: arrow(270),
+  middle: wrap(`<circle cx="50" cy="50" r="38" fill="#fff" ${OL}/><circle cx="50" cy="50" r="24" fill="#FF5E4D" ${OL}/><circle cx="50" cy="50" r="9" fill="#fff"/>`),
+}
+export const BALL_SVG = wrap(`<circle cx="50" cy="50" r="40" fill="#fff" ${OL}/><path d="M50 30 L62 39 L58 53 L42 53 L38 39 Z" fill="#1f2433"/><path d="M50 30 V12 M62 39 L80 32 M58 53 L70 70 M42 53 L30 70 M38 39 L20 32" stroke="#1f2433" stroke-width="3"/>`)
+
 export const MOLE_SVG = wrap(`
   <ellipse cx="50" cy="62" rx="34" ry="34" fill="#9A6B4F" stroke="#5E3B28" stroke-width="3"/>
   <ellipse cx="50" cy="72" rx="20" ry="16" fill="#E9C9A8"/>

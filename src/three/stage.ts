@@ -79,6 +79,18 @@ export class Stage3D {
 
   toPlay(x: number, y: number) { return new THREE.Vector3(x - this.cw / 2, this.ch / 2 - y, 0) }
 
+  private get d() { return this.ch / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) }
+  /** play-layer point that appears at screen (x, y) but lies `z` deep (z < 0 = farther away) */
+  toPlayAt(x: number, y: number, z: number) {
+    const k = (this.d - z) / this.d
+    return new THREE.Vector3((x - this.cw / 2) * k, (this.ch / 2 - y) * k, z)
+  }
+  /** screen position (px) of a play-layer point, and how much it is scaled by distance */
+  toScreen(v: THREE.Vector3) {
+    const k = this.d / Math.max(1, this.d - v.z)
+    return { x: this.cw / 2 + v.x * k, y: this.ch / 2 - v.y * k, k }
+  }
+
   /** Compile shaders for these objects now, so nothing stalls the first time they appear (e.g. a cut). */
   precompile(objs: THREE.Object3D[]) {
     const tmp = new THREE.Group()

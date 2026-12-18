@@ -16,6 +16,7 @@ export function StickerIcon({ id, size = 72, locked = false }: { id: string; siz
     flower: <g>{[0, 72, 144, 216, 288].map(a => <ellipse key={a} cx="50" cy="28" rx="13" ry="18" fill={c('#FF8FB8')} transform={`rotate(${a} 50 50)`} />)}<circle cx="50" cy="50" r="12" fill={c('#FFC93C')} /></g>,
     mole: <g><ellipse cx="50" cy="60" rx="30" ry="30" fill={c('#9A6B4F')} /><ellipse cx="50" cy="70" rx="17" ry="13" fill={c('#E9C9A8')} /><circle cx="40" cy="54" r="4" fill={ink} /><circle cx="60" cy="54" r="4" fill={ink} /><ellipse cx="50" cy="64" rx="6" ry="4.5" fill={c('#FF7A9A')} /><ellipse cx="50" cy="90" rx="34" ry="7" fill={c('#5E3B28')} /></g>,
     watermelon: <g><path d="M10 40 A40 40 0 0 0 90 40 Z" fill={c('#3BA55C')} /><path d="M17 40 A33 33 0 0 0 83 40 Z" fill={c('#FF4D6D')} />{[[36, 52], [50, 62], [64, 52]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="2.5" ry="4" fill={ink} />)}</g>,
+    ball: <g><circle cx="50" cy="50" r="38" fill={c('#ffffff')} stroke={ink} strokeWidth="3" /><path d="M50 32 L61 40 L57 53 L43 53 L39 40 Z" fill={c('#1f2433')} /><path d="M50 32 V14 M61 40 L78 34 M57 53 L68 68 M43 53 L32 68 M39 40 L22 34" stroke={c('#1f2433')} strokeWidth="3" /></g>,
     medal: <g><path d="M34 8 L46 40 H54 L66 8 Z" fill={c('#3D8BFF')} /><circle cx="50" cy="62" r="24" fill={c('#FFC93C')} stroke={locked ? 'none' : '#E5A400'} strokeWidth="4" /><path d="M50 50 L54 59 L63 59 L56 65 L59 74 L50 68 L41 74 L44 65 L37 59 L46 59 Z" fill={c('#FFF4C2')} /></g>,
   }
   return (
