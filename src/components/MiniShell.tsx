@@ -73,7 +73,7 @@ export function MiniShell(p: ShellProps) {
           <div className="absolute inset-0 grid place-items-center bg-black/30 p-6 text-center">
             <div>
               <p className="text-2xl font-black">カメラの まえに たってね</p>
-              <p className="mt-1 font-bold opacity-90">てが うつると はじまるよ（きいろい まるが てだよ）</p>
+              <p className="mt-1 font-bold opacity-90">てが うつると はじまるよ</p>
               <button onClick={() => { tapFx(); p.onBegin() }} className="mt-4 rounded-full bg-white/20 px-5 py-2 font-black">すぐ はじめる</button>
             </div>
           </div>

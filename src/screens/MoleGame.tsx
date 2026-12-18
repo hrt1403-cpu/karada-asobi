@@ -242,7 +242,6 @@ export function MoleGame({ mode }: { mode: Mode }) {
 
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
-      st.cursors.draw(g, now)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)

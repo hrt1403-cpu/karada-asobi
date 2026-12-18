@@ -37,7 +37,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
   const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
   const S = useRef({
     i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', fruits: [] as Fruit[], parts: [] as Particle[], floats: [] as Floater[],
-    cursors: new HandCursors(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0,
+    cursors: new HandCursors(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0, swingHinted: false,
     trails: new Map<string, { x: number; y: number; t: number }[]>(),
     score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
   })
@@ -93,7 +93,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
   const startRound = useCallback((i: number) => {
     const st = S.current
     if (i >= ROUNDS) { finish(); return }
-    st.i = i; st.phase = 'play'
+    st.i = i; st.phase = 'play'; st.swingHinted = false
     const r = plan[i]
     const p = slashPrompt(r.target, r.lang)
     setPrompt({ show: p.show, lang: r.lang, word: r.target, key: i })
@@ -157,19 +157,15 @@ export function SlashGame({ mode }: { mode: Mode }) {
         if (st.handSeen > 0.8) begin()
       }
 
-      // hand trails (blade) + swipe speed
-      const minSpeed = Math.max(300, (st.frame?.body?.S ?? cw * 0.22) * 3)
-      const swipes: { x0: number; y0: number; x1: number; y1: number; fast: boolean }[] = []
+      // hand trails over the last ~0.25 s. A SLASH = the arm really travels (not jitter while
+      // touching), fast, and the stroke goes THROUGH the fruit: it starts and ends outside it.
+      const bodyS = st.frame?.body?.S ?? cw * 0.22
+      const minSpeed = Math.max(450, bodyS * 3.5)
       for (const h of hands) {
         const tr = st.trails.get(h.id) ?? []
-        const prev = tr[tr.length - 1]
         tr.push({ x: h.x, y: h.y, t: now })
-        while (tr.length && now - tr[0].t > 180) tr.shift()
+        while (tr.length && now - tr[0].t > 250) tr.shift()
         st.trails.set(h.id, tr)
-        if (prev) {
-          const sp = Math.hypot(h.x - prev.x, h.y - prev.y) / Math.max(0.001, (now - prev.t) / 1000)
-          swipes.push({ x0: prev.x, y0: prev.y, x1: h.x, y1: h.y, fast: sp > minSpeed })
-        }
       }
       for (const [id, tr] of st.trails) if (!hands.some(h => h.id === id) && tr.length && now - tr[tr.length - 1].t > 200) st.trails.delete(id)
 
@@ -182,16 +178,20 @@ export function SlashGame({ mode }: { mode: Mode }) {
           if (f.target) targetAlive = true
           if (f.y > ch + f.r * 1.2 && f.vy > 0) { f.state = 'gone'; continue }
           if (f.y > ch - 10) continue // not cuttable while still below the screen edge
-          // swipe through the fruit…
-          for (const sw of swipes) {
-            if (!sw.fast) continue
-            if (segDist(f.x, f.y, sw.x0, sw.y0, sw.x1, sw.y1) < f.r * 1.05) { cut(f, Math.atan2(sw.y1 - sw.y0, sw.x1 - sw.x0), now); break }
+          for (const tr of st.trails.values()) {
+            const ang = slashThrough(tr, f, now, minSpeed, Math.max(f.r * 1.8, bodyS * 0.8))
+            if (ang !== null) { cut(f, ang, now); break }
           }
-          // …or (for the littlest players) just hold a hand on it
+          // resting a hand on a fruit does NOT cut it — after a moment, Kon shows how to slash
           if (f.state === 'fly') {
             const on = hands.some(h => Math.hypot(h.x - f.x, h.y - f.y) < f.r)
             f.touch = on ? f.touch + dt : 0
-            if (f.touch > 0.3) cut(f, -Math.PI / 4, now)
+            if (f.touch > 0.6 && !st.swingHinted && st.phase === 'play') {
+              st.swingHinted = true
+              const lang = plan[st.i].lang
+              setUi(u => ({ ...u, mood: 'think', bubble: lang === 'en' ? 'Swing your arm! Swish!' : 'うでを スパッと ふってね！' }))
+              void say(lang === 'en' ? 'Swing your arm! Swish!' : '腕を スパッと 振ってね！', lang)
+            }
           }
         }
       }
@@ -217,7 +217,6 @@ export function SlashGame({ mode }: { mode: Mode }) {
           g.save(); g.translate(f.x, f.y); g.rotate(f.rot)
           if (im.complete) g.drawImage(im, -f.r, -f.r, f.r * 2, f.r * 2)
           g.restore()
-          if (f.touch > 0) { g.strokeStyle = '#22C3A6'; g.lineWidth = 5; g.beginPath(); g.arc(f.x, f.y, f.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, f.touch / 0.3)); g.stroke() }
           // word label under the fruit
           const lang = st.i >= 0 ? plan[st.i].lang : 'en'
           pill(g, wordLabel(f.w, lang), f.x, f.y + f.r + 16, Math.max(15, f.r * 0.36), '#fff', '#24325F')
@@ -238,18 +237,18 @@ export function SlashGame({ mode }: { mode: Mode }) {
         }
       }
 
-      // blade trails
+      // blade trail: only while the hand is really swinging (a resting hand shows nothing)
       for (const tr of st.trails.values()) {
         if (tr.length < 2) continue
         for (let k = 1; k < tr.length; k++) {
-          const a = tr[k - 1], b = tr[k], age = (now - b.t) / 180
+          const a = tr[k - 1], b = tr[k], age = (now - b.t) / 250
+          if (Math.hypot(b.x - a.x, b.y - a.y) / Math.max(0.001, (b.t - a.t) / 1000) < minSpeed * 0.6) continue
           g.strokeStyle = `rgba(255,255,255,${0.85 * (1 - age)})`; g.lineCap = 'round'; g.lineWidth = 14 * (1 - age) + 2
           g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke()
         }
       }
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
-      st.cursors.draw(g, now, 15)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
@@ -264,6 +263,24 @@ export function SlashGame({ mode }: { mode: Mode }) {
       onListen={() => { const r = plan[S.current.i]; if (r) void say(slashPrompt(r.target, r.lang).say, r.lang) }}
       onExit={exit} onBegin={begin} />
   )
+}
+
+/**
+ * Did this hand trail slash through the fruit? Returns the cut angle, or null.
+ * Needs: enough travel (not jitter), enough speed, the stroke passing near the centre,
+ * and starting AND ending outside the fruit (so touching or holding a hand on it never cuts).
+ */
+function slashThrough(tr: { x: number; y: number; t: number }[], f: { x: number; y: number; r: number }, now: number, minSpeed: number, minTravel: number): number | null {
+  if (tr.length < 3) return null
+  const a = tr[0], b = tr[tr.length - 1]
+  if (now - b.t > 60) return null // hand not currently tracked
+  const travel = Math.hypot(b.x - a.x, b.y - a.y)
+  const span = Math.max(0.001, (b.t - a.t) / 1000)
+  if (travel < minTravel || travel / span < minSpeed) return null
+  if (Math.hypot(a.x - f.x, a.y - f.y) < f.r * 0.9 || Math.hypot(b.x - f.x, b.y - f.y) < f.r * 0.9) return null
+  let close = Infinity
+  for (let k = 1; k < tr.length; k++) close = Math.min(close, segDist(f.x, f.y, tr[k - 1].x, tr[k - 1].y, tr[k].x, tr[k].y))
+  return close < f.r * 0.85 ? Math.atan2(b.y - a.y, b.x - a.x) : null
 }
 
 /** distance from point (px,py) to segment a-b */
