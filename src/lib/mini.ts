@@ -12,7 +12,7 @@ export interface MiniResult {
 
 export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: string; sticker: string }> = {
   mole: { title: 'ことば もぐらタッチ', sub: 'いわれた もぐらを タッチ！ いろ・かず・かたち', color: '#22A06B', sticker: 'mole' },
-  slash: { title: 'ことば スラッシュ', sub: 'いわれた くだものを うでを ふって スパッ！', color: '#FF5E4D', sticker: 'watermelon' },
+  slash: { title: 'ことば スラッシュ', sub: '60びょうで くだものを きりまくれ！ きんの りんごは 50てん！', color: '#FF5E4D', sticker: 'watermelon' },
 }
 
 export function langFor(mode: Mode, i: number): Lang {

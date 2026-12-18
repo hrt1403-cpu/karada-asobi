@@ -45,7 +45,7 @@ export function MiniResult({ result: r }: { result: R }) {
             <span className="text-lg font-black">ポイント</span>
             <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
           </div>
-          <div className="text-sm font-bold text-ink/70">せいかい {r.correct} / {r.total}・ベスト {r.best}</div>
+          <div className="text-sm font-bold text-ink/70">{r.game === 'slash' ? `きった くだもの ${r.correct}こ` : `せいかい ${r.correct} / ${r.total}`}・ベスト {r.best}</div>
           {r.newStickers.length > 0 && (
             <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
               <div className="font-black">シール ゲット！</div>
@@ -60,7 +60,7 @@ export function MiniResult({ result: r }: { result: R }) {
             </div>
           )}
           <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
-            <div className="text-sm font-black text-ink/70">きょう あつめた ことば</div>
+            <div className="text-sm font-black text-ink/70">{r.game === 'slash' ? 'きった くだもの' : 'きょう あつめた ことば'}</div>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               {r.learned.map(l => (
                 <span key={l.word.id + l.lang} className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[15px] font-black text-white" style={{ background: l.lang === 'en' ? '#3D8BFF' : '#FF5E4D' }}>

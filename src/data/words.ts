@@ -30,6 +30,11 @@ export const SHAPES: Word[] = [
   { id: 'heart', cat: 'shape', en: 'heart', ja: 'ハート', jaSay: 'ハート', svg: SHAPE_SVG.heart },
 ]
 const F = (id: string, en: string, ja: string, jaSay = ja): Word => ({ id, cat: 'fruit', en, ja, jaSay, svg: FRUIT_SVG[id] })
+/** special fruits in the slash game */
+export const SPECIAL_FRUITS: Word[] = [
+  { id: 'golden', cat: 'fruit', en: 'gold apple', ja: 'きんの りんご', jaSay: '金の りんご', svg: FRUIT_SVG.golden },
+  { id: 'starfruit', cat: 'fruit', en: 'rainbow star', ja: 'にじいろの ほし', jaSay: '虹色の 星', svg: FRUIT_SVG.starfruit },
+]
 export const FRUITS: Word[] = [
   F('apple', 'apple', 'りんご'), F('banana', 'banana', 'バナナ'), F('grapes', 'grapes', 'ぶどう'), F('strawberry', 'strawberry', 'いちご'),
   F('orange', 'orange', 'オレンジ'), F('peach', 'peach', 'もも', '桃'), F('lemon', 'lemon', 'レモン'), F('watermelon', 'watermelon', 'すいか'),

@@ -35,6 +35,9 @@ export interface ShellProps {
   onExit: () => void
   onBegin: () => void
   children?: ReactNode
+  /** time-attack games: a time bar instead of question dots */
+  timer?: { left: number; total: number; fever?: boolean }
+  hideListen?: boolean
 }
 
 export function MiniShell(p: ShellProps) {
@@ -46,9 +49,18 @@ export function MiniShell(p: ShellProps) {
         <IconButton label="やめる" onClick={() => setConfirm(true)} color="rgba(255,255,255,.14)" className="!h-12 !w-12 !shadow-none">{Icon.home(26)}</IconButton>
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-black opacity-80">{p.title}</div>
-          <div className="mt-1 flex gap-1">
-            {Array.from({ length: p.total }, (_, i) => <div key={i} className="h-2.5 flex-1 rounded-full" style={{ background: i < p.done ? '#FFC93C' : 'rgba(255,255,255,.22)' }} />)}
-          </div>
+          {p.timer ? (
+            <div className="mt-1 flex items-center gap-2">
+              <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/20">
+                <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${Math.max(0, p.timer.left / p.timer.total) * 100}%`, background: p.timer.fever ? 'linear-gradient(90deg,#ff4d6d,#ffe14d,#3ddc84,#3d8bff)' : p.timer.left <= 10 ? '#FF5E4D' : '#FFC93C' }} />
+              </div>
+              <span className="w-9 text-right font-black tabular-nums">{Math.ceil(Math.max(0, p.timer.left))}</span>
+            </div>
+          ) : (
+            <div className="mt-1 flex gap-1">
+              {Array.from({ length: p.total }, (_, i) => <div key={i} className="h-2.5 flex-1 rounded-full" style={{ background: i < p.done ? '#FFC93C' : 'rgba(255,255,255,.22)' }} />)}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 font-black text-ink">{Icon.star(20)} <span className="tabular-nums">{p.score}</span></div>
       </div>
@@ -111,12 +123,12 @@ export function MiniShell(p: ShellProps) {
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-3 pb-1">
+      {!p.hideListen && <div className="flex items-center justify-center gap-3 pb-1">
         <button onClick={() => { tapFx(); p.onListen() }} disabled={!p.prompt}
           className="btn3d flex h-14 max-w-[260px] flex-1 items-center justify-center gap-2 rounded-[22px] bg-sky text-lg font-black disabled:opacity-40" aria-label="もういちど きく">
           {Icon.speaker()} もういちど きく
         </button>
-      </div>
+      </div>}
 
       {confirm && (
         <Modal onClose={() => setConfirm(false)}>

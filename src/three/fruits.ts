@@ -53,6 +53,28 @@ function buildFruit(id: string): FruitModel {
       const l = leaf(0.55); l.position.set(0.05, 0.86, 0); l.rotation.set(0.2, 0.4, -1.0); g.add(l)
       flesh = 0xfff2c2; break
     }
+    case 'golden': { // golden apple: rare, worth a lot
+      const pts = [V(0, -0.82), V(0.4, -0.92), V(0.8, -0.62), V(1, -0.1), V(0.95, 0.4), V(0.7, 0.8), V(0.3, 0.85), V(0.08, 0.7), V(0, 0.66)]
+      g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 36), new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: 0.2, emissive: 0x7a4a00, emissiveIntensity: 0.35 })))
+      const s = stem(0.38); s.position.y = 0.66; s.rotation.z = -0.25; g.add(s)
+      const l = leaf(0.55); l.position.set(0.05, 0.86, 0); l.rotation.set(0.2, 0.4, -1.0); g.add(l)
+      flesh = 0xffe27a; break
+    }
+    case 'starfruit': { // rainbow star: very rare, starts FEVER
+      const sh = new THREE.Shape()
+      for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.46 : 1.05; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i === 0) sh.moveTo(x, y); else sh.lineTo(x, y) }
+      sh.closePath()
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 3 })
+      geo.translate(0, 0, -0.2)
+      const rainbow = canvasTex(256, 256, x => {
+        const gr = x.createLinearGradient(0, 0, 256, 256)
+        ;['#ff4d6d', '#ff9f1c', '#ffe14d', '#3ddc84', '#3d8bff', '#9b5cff'].forEach((c, i) => gr.addColorStop(i / 5, c))
+        x.fillStyle = gr; x.fillRect(0, 0, 256, 256)
+      })
+      rainbow.repeat.set(0.45, 0.45); rainbow.offset.set(0.5, 0.5)
+      g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rainbow, emissiveMap: rainbow, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.25 })))
+      flesh = 0xfff59d; capR = 0.62; break
+    }
     case 'orange': {
       g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), matte(0xff8c1a, { roughness: 0.55, bumpMap: bumpNoise(), bumpScale: 1.5 })))
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.08, 10), matte(0x3d8b37)); c.position.y = 0.99; g.add(c)
