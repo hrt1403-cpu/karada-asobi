@@ -1,7 +1,5 @@
 # からだで えいご！ — 体を動かして英語・日本語を覚えるゲーム
 
-▶ 遊ぶ: https://j6v927pvjg-tech.github.io/karada-asobi/ （`docs/` がビルド済みの公開用ファイルです。更新時は `npm run build` 後に `dist/` の中身を `docs/` にコピーします）
-
 3〜6歳向け（7〜10歳も可）。スマホ / タブレットのカメラの前で「Touch your head!」「りょうてを あげてね！」などの指示どおりに体を動かすと、MediaPipe が端末内で姿勢を認識して正解を判定します。
 
 ## すぐ遊ぶ（ビルド済み `dist/` を使う）
@@ -18,7 +16,7 @@
 ```
 npm install
 npm run dev        # http://localhost:5173 （スマホ実機は同一LANの https が必要なため、実機確認は上記の公開方法がおすすめ）
-npm test           # 動作判定のユニットテスト（合成した骨格 866 ケース）
+npm test           # 動作判定のユニットテスト（合成した骨格・手のテスト）
 npm run build      # dist/ を生成
 ```
 `npm run dev` で `?mock` を付けると、カメラ認識の代わりに `window.__mockPose` のランドマークを使うテスト用モードになります（E2Eテスト用。本番ビルドには含まれません）。

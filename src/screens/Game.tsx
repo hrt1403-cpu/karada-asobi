@@ -8,7 +8,7 @@ import { Mascot, type Mood } from '../components/Mascot'
 import { BigButton, Icon, IconButton, Modal, tapFx } from '../components/ui'
 import { ACTIONS, PRAISE_EN, PRAISE_JA, PRAISE_JA_SAY, RETRY_EN, RETRY_JA, type ActionId, type Lang } from '../data/actions'
 import { STAGES, type Mode } from '../data/stages'
-import { analyze, handsFromLandmarker, Smoother, Tracker, type LM, type Missing } from '../lib/detect'
+import { analyze, FaceAnchor, handsFromLandmarker, Smoother, Tracker, type HandSet, type LM, type Missing } from '../lib/detect'
 import { buildQueue, CLEAR_BONUS, levelFor, PERFECT_BONUS, pointsFor, starsFor, type Question } from '../lib/game'
 import { sfx } from '../lib/sfx'
 import { hasVoice, speak, stopSpeech } from '../lib/speech'
@@ -281,7 +281,8 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     let lastUi = 0
     let frames = 0, fpsT = performance.now(), fps = 0
     let handFrame = 0
-    let cachedHands: { fingers: { x: number; y: number; v: number }[]; palms: { x: number; y: number; v: number }[] } | undefined
+    let cachedHands: HandSet[] | undefined
+    const anchor = new FaceAnchor()
     let waitingSince = 0
     let lastClaps = 0, lastProgress = 0
     const loop = () => {
@@ -303,10 +304,10 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
         lm = res.landmarks[0]
         const qq = queueRef.current[qiRef.current]
         if (qq && ACTIONS[qq.action].fine && handRef.current && phaseRef.current === 'prompt') {
-          if (handFrame++ % 2 === 0) {
-            const hr = handRef.current.detectForVideo(v, t0 + 0.5)
-            cachedHands = handsFromLandmarker(hr.landmarks, w, h)
-          }
+          // every frame while a face-touch question is up (fingertips near the face move fast)
+          const hr = handRef.current.detectForVideo(v, t0 + 0.5)
+          const found = handsFromLandmarker(hr.landmarks, w, h)
+          if (found.length) { cachedHands = found; handFrame = 0 } else if (++handFrame > 4) cachedHands = undefined
         } else cachedHands = undefined
         const cost = performance.now() - t0
         nextAt = now + Math.max(30, cost * 1.4) // stay responsive on slow phones
@@ -314,7 +315,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
       frames++
       if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now }
       const smooth = smoother.current.push(lm)
-      const body = analyze(smooth, w, h, cachedHands)
+      const body = anchor.apply(analyze(smooth, w, h, cachedHands), now)
       draw(smooth, w, h)
 
       const ph = phaseRef.current

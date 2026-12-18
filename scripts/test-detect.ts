@@ -73,6 +73,8 @@ if (process.argv.includes('--dump')) {
   console.log(JSON.stringify(out)); process.exit(0)
 }
 
+// run the suite only when executed directly (test-face.ts imports the pose builders)
+if (process.argv[1]?.includes('test-detect')) {
 let fail = 0, pass = 0
 function check(name: string, cond: boolean, info = '') {
   if (cond) pass++
@@ -143,3 +145,4 @@ for (const a of ALL_ACTIONS) {
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
+}

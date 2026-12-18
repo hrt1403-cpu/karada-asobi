@@ -36,9 +36,10 @@ export interface Body {
   handR: P[]
   /** extrapolated fingertips (pose only) */
   tips: P[]
-  /** extra fingertip points from Hand Landmarker (side-agnostic), when available */
-  fingers: P[]
-  palms: P[]
+  /** one entry per detected hand: fingertips + whole-hand points (Hand Landmarker if available, else Pose) */
+  handSets: HandSet[]
+  /** true when handSets come from Hand Landmarker (precise fingertips) */
+  fineHands: boolean
   hasFace: boolean
   hasUpper: boolean
   hasLegs: boolean
@@ -58,21 +59,41 @@ function handCandidates(wr: P, ix: P, th: P, pi: P): P[] {
   return out
 }
 
-/** Hand Landmarker output (21 points per hand, normalised) -> fingertips & palm centres in px */
-export function handsFromLandmarker(hands: LM[][], w: number, h: number) {
-  const fingers: P[] = []
-  const palms: P[] = []
-  for (const hand of hands) {
-    const q = toPx(hand, w, h)
-    if (q.length < 21) continue
-    fingers.push({ ...q[8], v: 1 }, { ...q[12], v: 1 })
-    const pc = [0, 5, 9, 13, 17].reduce((a, i) => ({ x: a.x + q[i].x / 5, y: a.y + q[i].y / 5 }), { x: 0, y: 0 })
-    palms.push({ ...pc, v: 1 })
-  }
-  return { fingers, palms }
+export interface HandSet {
+  /** EXTENDED fingertips only — a curled finger resting on the cheek is not "touching" with its tip */
+  tips: P[]
+  /** palm centre (a flat hand on the cheek / over the ear touches with the palm) */
+  palm: P | null
 }
 
-export function analyze(lm: LM[] | undefined, w: number, h: number, hands?: { fingers: P[]; palms: P[] }): Body | null {
+/** Hand Landmarker output (21 points per hand, normalised) -> per-hand contact points in px */
+export function handsFromLandmarker(hands: LM[][], w: number, h: number): HandSet[] {
+  const out: HandSet[] = []
+  for (const hand of hands) {
+    const q = toPx(hand, w, h).map(p => ({ ...p, v: 1 }))
+    if (q.length < 21) continue
+    const wr = q[0]
+    const palm = [0, 5, 9, 13, 17].reduce((a, i) => ({ x: a.x + q[i].x / 5, y: a.y + q[i].y / 5, v: 1 }), { x: 0, y: 0, v: 1 })
+    const palmLen = dist(wr, q[9])
+    const tips: P[] = []
+    // fingers: tip farther from the wrist than the middle joint => extended
+    for (const [tip, pip] of [[8, 6], [12, 10], [16, 14], [20, 18]]) if (dist(wr, q[tip]) > dist(wr, q[pip]) * 1.12) tips.push(q[tip])
+    // thumb: counts only when held away from the index knuckle
+    if (dist(q[4], q[5]) > 0.6 * palmLen) tips.push(q[4])
+    out.push({ tips, palm })
+  }
+  return out
+}
+
+function poseHandSet(wr: P, ix: P, th: P, pi: P): HandSet | null {
+  void th
+  if (wr.v < HAND_VIS || ix.v < HAND_VIS) return null
+  // pose "index" sits around the knuckles; the fingertip is a bit further along wrist->index
+  const tip: P = { x: ix.x + (ix.x - wr.x) * 0.5, y: ix.y + (ix.y - wr.y) * 0.5, v: Math.min(ix.v, wr.v) }
+  return { tips: [tip], palm: pi.v >= HAND_VIS ? mid(ix, pi) : null }
+}
+
+export function analyze(lm: LM[] | undefined, w: number, h: number, hands?: HandSet[]): Body | null {
   if (!lm || lm.length < 29) return null
   const p = toPx(lm, w, h)
   const I = IDX
@@ -93,8 +114,9 @@ export function analyze(lm: LM[] | undefined, w: number, h: number, hands?: { fi
     handR: handCandidates(p[I.wrR], p[I.inR], p[I.thR], p[I.piR]),
     tips: [p[I.wrL].v >= HAND_VIS ? handCandidates(p[I.wrL], p[I.inL], p[I.thL], p[I.piL])[0] : undefined,
       p[I.wrR].v >= HAND_VIS ? handCandidates(p[I.wrR], p[I.inR], p[I.thR], p[I.piR])[0] : undefined].filter((x): x is P => !!x),
-    fingers: hands?.fingers ?? [],
-    palms: hands?.palms ?? [],
+    handSets: hands?.length ? hands
+      : [poseHandSet(p[I.wrL], p[I.inL], p[I.thL], p[I.piL]), poseHandSet(p[I.wrR], p[I.inR], p[I.thR], p[I.piR])].filter((x): x is HandSet => !!x),
+    fineHands: !!hands?.length,
     hasFace: p[I.nose].v >= VIS,
     hasUpper: ok(p[I.shL], p[I.shR]),
     hasLegs: ok(p[I.hipL], p[I.hipR], p[I.knL], p[I.knR]),
@@ -123,19 +145,44 @@ function faceParts(b: Body) {
   }
 }
 
-/** A hand point counts as touching `group` when that face part is the nearest one to it and close enough. */
-function touchesFace(b: Body, group: string, cands: P[], ctx: JudgeCtx): boolean {
+// Face parts with their own touch radius (× face width E). "point" parts are small and are only
+// matched by extended FINGERTIPS; broad parts can also be touched by the palm (hands on the cheeks).
+const FACE_R: Record<string, { r: number; point: boolean }> = {
+  nose: { r: 0.30, point: true }, mouth: { r: 0.30, point: true }, eyeL: { r: 0.24, point: true }, eyeR: { r: 0.24, point: true },
+  cheekL: { r: 0.40, point: false }, cheekR: { r: 0.40, point: false }, earL: { r: 0.40, point: false }, earR: { r: 0.40, point: false },
+  chin: { r: 0.30, point: false }, forehead: { r: 0.45, point: false },
+}
+
+/**
+ * Which face part is this hand touching? Every part gets a score = (closest hand point) / (part radius);
+ * the lowest score wins and must be < 1. A finger on the nose scores ~0 for the nose; the curled fingers
+ * and palm that end up near the cheek don't count as tips, so it is not mistaken for a cheek touch.
+ */
+export function touchedPart(b: Body, hs: HandSet, scale = 1): string | null {
   const parts = faceParts(b)
-  const r = (group === 'nose' || group === 'mouth' ? 0.42 : 0.55) * b.E * ctx.scale
-  for (const c of cands) {
-    let best = '', bd = Infinity
-    for (const [k, pt] of Object.entries(parts)) {
-      const d = dist(c, pt)
-      if (d < bd) { bd = d; best = k }
-    }
-    if (FACE_GROUP[best] === group && bd < r) return true
+  const slack = scale * (b.fineHands ? 1 : 1.35) // pose-only fingertips are rough estimates
+  const minD = (pts: P[], pt: P) => pts.reduce((m, c) => Math.min(m, dist(c, pt)), Infinity)
+  // an OPEN hand (3+ fingers out) touches with the palm — its fingertips just happen to reach the
+  // eyes / forehead — so for an open hand the fingertips count for less
+  const open = hs.tips.length >= 3 && !!hs.palm
+  const scores: [string, number][] = []
+  for (const [k, pt] of Object.entries(parts)) scores.push([k, (minD(hs.tips, pt) / (FACE_R[k].r * b.E * slack)) * (open ? 1.8 : 1)])
+  // a POINTING hand (1–2 fingers out) with a fingertip clearly on the nose or mouth shows the intent:
+  // then its palm, which inevitably lies over the cheek or ear, counts for less. A flat hand
+  // (palm on the cheek, fingers up by the eyes) is not pointing.
+  const pointing = hs.tips.length <= 2 && scores.some(([k, sc]) => (k === 'nose' || k === 'mouth') && sc < 0.8)
+  if (hs.palm) for (const [k, pt] of Object.entries(parts)) {
+    if (FACE_R[k].point) continue
+    const sc = (dist(hs.palm, pt) / (FACE_R[k].r * b.E * slack)) * (pointing ? 2.5 : 1)
+    scores.push([k, sc])
   }
-  return false
+  let best: string | null = null, bs = Infinity
+  for (const [k, sc] of scores) if (sc < bs) { bs = sc; best = k }
+  return best && bs < 1 ? FACE_GROUP[best] : null
+}
+
+function touchesFace(b: Body, group: string, ctx: JudgeCtx): boolean {
+  return b.handSets.some(hs => touchedPart(b, hs, ctx.scale) === group)
 }
 
 function headGeom(b: Body) {
@@ -162,10 +209,7 @@ export function instant(b: Body, id: ActionId, ctx: JudgeCtx): Instant {
     }
     case 'nose': case 'mouth': case 'ears': case 'cheeks': {
       if (!b.hasFace) return null
-      // Only the most distal point of each hand counts, otherwise a knuckle resting on the mouth
-      // would also "touch" the nose. Hand Landmarker fingertips are used when available (more precise).
-      const cands = b.fingers.length ? [...b.fingers, ...(id === 'cheeks' ? b.palms : [])] : [...b.tips, ...(id === 'cheeks' ? [...b.handL.slice(-1), ...b.handR.slice(-1)] : [])]
-      return touchesFace(b, id, cands, ctx)
+      return touchesFace(b, id, ctx)
     }
     case 'shoulders': {
       if (!b.hasUpper) return null
@@ -295,7 +339,8 @@ export class Tracker {
       this.held += dt; this.miss = 0
     } else {
       this.miss += dt
-      if (this.miss > 0.18) this.decay(dt) // brief dropouts (jitter) don't reset progress
+      // brief dropouts (jitter) don't reset progress; hands near the face flicker more, so allow longer
+      if (this.miss > (faceTarget(this.target) ? 0.3 : 0.18)) this.decay(dt)
     }
     res.progress = this.prog()
     res.done = this.held >= this.holdSec
@@ -349,5 +394,32 @@ export class Smoother {
       return { x: q.x + (l.x - q.x) * a, y: q.y + (l.y - q.y) * a, z: l.z, visibility: l.visibility }
     })
     return this.prev
+  }
+}
+
+/**
+ * When a hand covers the face, Pose's guess of where the nose/mouth are drifts toward the hand.
+ * Keep the face points from the last frame where no hand was near the face, and move them with the
+ * shoulders, so "touch your nose" is judged against where the nose really is.
+ */
+export class FaceAnchor {
+  private cache: { pts: P[]; sx: number; sy: number; t: number } | null = null
+  apply(b: Body | null, t: number): Body | null {
+    if (!b) return b
+    const p = b.p, I = IDX
+    const sh = mid(p[I.shL], p[I.shR])
+    const faceOk = p[I.nose].v >= VIS && p[I.eyeL].v >= 0.5 && p[I.eyeR].v >= 0.5
+    const near = b.handSets.some(hs => [...hs.tips, ...(hs.palm ? [hs.palm] : [])].some(c => dist(c, p[I.nose]) < 1.5 * b.E))
+    if (!near && faceOk) {
+      this.cache = { pts: p.slice(0, 11).map(q => ({ ...q })), sx: sh.x, sy: sh.y, t }
+      return b
+    }
+    if (near && this.cache && t - this.cache.t < 4000) {
+      const dx = sh.v >= VIS ? sh.x - this.cache.sx : 0, dy = sh.v >= VIS ? sh.y - this.cache.sy : 0
+      const np = p.slice()
+      for (let i = 0; i <= 10; i++) np[i] = { x: this.cache.pts[i].x + dx, y: this.cache.pts[i].y + dy, v: 1 }
+      return { ...b, p: np, hasFace: true }
+    }
+    return b
   }
 }

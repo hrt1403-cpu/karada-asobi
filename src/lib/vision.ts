@@ -77,7 +77,7 @@ export function loadHands(): Promise<HandLandmarker | null> {
         const [fs, buf] = await Promise.all([fileset, fetchModel(MODELS.hand)])
         return await create(delegate => HandLandmarker.createFromOptions(fs, {
           baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: 'VIDEO', numHands: 2,
-          minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+          minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4, // hands in front of the face are harder to find
         }))
       } catch (e) { console.warn('Hand Landmarker unavailable', e); return null }
     })()
