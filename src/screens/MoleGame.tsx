@@ -11,6 +11,7 @@ import { langFor, MINI_INFO, pickOther, saveMini, type MiniResult } from '../lib
 import { sfx } from '../lib/sfx'
 import { speak, stopSpeech } from '../lib/speech'
 import { useCameraPose, type Frame } from '../lib/useCameraPose'
+import { Avatar } from '../lib/avatar'
 
 const ROUNDS = 12
 const HINT_AFTER = 7000
@@ -65,7 +66,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
   const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
   const S = useRef({
     i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', moles: [] as Mole[], parts: [] as Particle[], floats: [] as Floater[],
-    cursors: new HandCursors(), frame: null as Frame | null, startAt: 0, hinted: false, handSeen: 0,
+    cursors: new HandCursors(), avatar: new Avatar(), frame: null as Frame | null, startAt: 0, hinted: false, handSeen: 0,
     score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
   })
   // test harness (dev server only): lets the browser test read where objects are
@@ -76,7 +77,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
     const st = S.current
     st.frame = f
     st.cursors.update(f.hands, f.now)
-  })
+  }, s.view !== 'camera' ? 96 : 0)
 
   const finish = useCallback(() => {
     const st = S.current
@@ -181,6 +182,8 @@ export function MoleGame({ mode }: { mode: Mode }) {
         }
       }
 
+      const gameView = s.view !== 'camera'
+      if (gameView) { st.avatar.update(st.frame?.pts ?? null, now); st.avatar.drawBody(g) }
       // draw moles
       for (const m of st.moles) {
         const t = now - m.born
@@ -240,6 +243,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
       }
       st.moles = st.moles.filter(m => !(m.state === 'down' && now - m.st > 400))
 
+      if (gameView) st.avatar.drawHands(g)
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
     }
@@ -253,7 +257,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
   return (
     <MiniShell title={MINI_INFO.mole.title} done={ui.round + (S.current.phase === 'between' ? 1 : 0)} total={ROUNDS} score={ui.score}
       prompt={ui.waiting ? null : prompt} mood={ui.mood} bubble={ui.bubble} bounce={ui.bounce} canvasRef={canvasRef} cam={cam}
-      mirror={s.facing === 'user'} waiting={ui.waiting}
+      mirror={s.facing === 'user'} waiting={ui.waiting} scene="garden" gameView={s.view !== 'camera'}
       onListen={() => { const r = plan[S.current.i]; if (r) void say(touchPrompt(r.target, r.lang).say, r.lang) }}
       onExit={exit} onBegin={begin} />
   )

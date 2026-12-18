@@ -11,6 +11,7 @@ import { langFor, MINI_INFO, pickOther, saveMini, shuffle, type MiniResult } fro
 import { sfx } from '../lib/sfx'
 import { speak, stopSpeech } from '../lib/speech'
 import { useCameraPose, type Frame } from '../lib/useCameraPose'
+import { Avatar } from '../lib/avatar'
 
 const ROUNDS = 10
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
@@ -37,7 +38,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
   const [prompt, setPrompt] = useState<{ show: string; lang: Lang; word: Word; key: number } | null>(null)
   const S = useRef({
     i: -1, phase: 'wait' as 'wait' | 'play' | 'between' | 'done', fruits: [] as Fruit[], parts: [] as Particle[], floats: [] as Floater[],
-    cursors: new HandCursors(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0, swingHinted: false,
+    cursors: new HandCursors(), avatar: new Avatar(), frame: null as Frame | null, handSeen: 0, relaunchAt: 0, waveAt: 0, gy: 0, swingHinted: false,
     trails: new Map<string, { x: number; y: number; t: number }[]>(),
     score: 0, combo: 0, correct: 0, misses: 0, learned: [] as { word: Word; lang: Lang }[],
   })
@@ -49,7 +50,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
     const st = S.current
     st.frame = f
     st.cursors.update(f.hands, f.now)
-  })
+  }, s.view !== 'camera' ? 96 : 0)
 
   const finish = useCallback(() => {
     const st = S.current
@@ -205,6 +206,8 @@ export function SlashGame({ mode }: { mode: Mode }) {
         } else if (now > st.relaunchAt) { st.relaunchAt = 0; launch(now) }
       }
 
+      const gameView = s.view !== 'camera'
+      if (gameView) { st.avatar.update(st.frame?.pts ?? null, now); st.avatar.drawBody(g) }
       // draw fruits
       for (const f of st.fruits) {
         if (f.state === 'wait' || f.state === 'gone') continue
@@ -237,6 +240,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
         }
       }
 
+      if (gameView) st.avatar.drawHands(g)
       // blade trail: only while the hand is really swinging (a resting hand shows nothing)
       for (const tr of st.trails.values()) {
         if (tr.length < 2) continue
@@ -259,7 +263,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
   return (
     <MiniShell title={MINI_INFO.slash.title} done={ui.round + (S.current.phase === 'between' ? 1 : 0)} total={ROUNDS} score={ui.score}
       prompt={ui.waiting ? null : prompt} mood={ui.mood} bubble={ui.bubble} bounce={ui.bounce} canvasRef={canvasRef} cam={cam}
-      mirror={s.facing === 'user'} waiting={ui.waiting}
+      mirror={s.facing === 'user'} waiting={ui.waiting} scene="sunset" gameView={s.view !== 'camera'}
       onListen={() => { const r = plan[S.current.i]; if (r) void say(slashPrompt(r.target, r.lang).say, r.lang) }}
       onExit={exit} onBegin={begin} />
   )

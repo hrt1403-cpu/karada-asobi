@@ -10,6 +10,8 @@ export interface Settings {
   facing: 'user' | 'environment'
   skeleton: boolean
   sensitivity: 'easy' | 'normal'
+  /** 'game': game world + avatar (camera image hidden); 'camera': show the camera image */
+  view: 'game' | 'camera'
 }
 
 export interface Mastery { c: number; m: number; last: number }
@@ -35,7 +37,7 @@ const KEY = 'karada-asobi-v1'
 
 export const defaultSettings: Settings = {
   volume: 0.8, voice: true, enVoice: '', jaVoice: '', rate: 0.9,
-  facing: 'user', skeleton: true, sensitivity: 'easy',
+  facing: 'user', skeleton: true, sensitivity: 'easy', view: 'game',
 }
 
 export function emptySave(): SaveData {

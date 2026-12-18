@@ -8,11 +8,15 @@ import { camErrorKind, loadPose, openCamera, type CamError } from './vision'
 export type CamPhase = 'intro' | 'loading' | 'error' | 'ready'
 export interface ScreenHand { id: 'L' | 'R'; x: number; y: number }
 export interface ScreenBody { cx: number; cy: number; S: number; noseY: number | null }
-export interface Frame { hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number }
+export interface Frame { hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number; pts: { x: number; y: number; v: number }[] | null }
 
 const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mock')
 
-export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void) {
+/**
+ * topInset: in game view the camera frame is fitted into the area BELOW the question card, so the
+ * avatar's head is never hidden. (In camera view the overlay must match the full-screen video.)
+ */
+export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<CamPhase>('intro')
@@ -62,13 +66,15 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       }
       const cw = box.clientWidth, ch = box.clientHeight
       const s = sm.push(lm)
-      const sc = Math.max(cw / vw, ch / vh), ox = (cw - vw * sc) / 2, oy = (ch - vh * sc) / 2
+      const ah = ch - topInset
+      const sc = Math.max(cw / vw, ah / vh), ox = (cw - vw * sc) / 2, oy = topInset + (ah - vh * sc) / 2
       const mirror = facing === 'user'
       const P = (i: number) => {
         const x = s![i].x * vw * sc + ox
         return { x: mirror ? cw - x : x, y: s![i].y * vh * sc + oy, v: s![i].visibility ?? 1 }
       }
       const hands: ScreenHand[] = []
+      const pts = s && s.length >= 29 ? s.map((_, i) => P(i)) : null
       let body: ScreenBody | null = null
       if (s && s.length >= 29) {
         for (const [id, wr, ix] of [['L', 15, 19], ['R', 16, 20]] as const) {
@@ -82,11 +88,11 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       }
       // test harness: screen-space hands injected directly
       const mh = MOCK ? (window as unknown as { __mockHands?: ScreenHand[] }).__mockHands : undefined
-      cb.current({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch })
+      cb.current({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch, pts })
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [phase, facing])
+  }, [phase, facing, topInset])
 
   return { videoRef, boxRef, phase, err, loadPct, start }
 }

@@ -13,6 +13,8 @@ import { buildQueue, CLEAR_BONUS, levelFor, PERFECT_BONUS, pointsFor, starsFor, 
 import { sfx } from '../lib/sfx'
 import { hasVoice, speak, stopSpeech } from '../lib/speech'
 import { camErrorKind, loadHands, loadPose, openCamera, type CamError } from '../lib/vision'
+import { Avatar } from '../lib/avatar'
+import { World } from '../components/World'
 
 export interface GameResult {
   mode: Mode; stage: number; score: number; correct: number; misses: number; total: number
@@ -283,6 +285,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     let handFrame = 0
     let cachedHands: HandSet[] | undefined
     const anchor = new FaceAnchor()
+    const avatar = new Avatar()
     let waitingSince = 0
     let lastClaps = 0, lastProgress = 0
     const loop = () => {
@@ -341,11 +344,20 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
       const g = c.getContext('2d')!
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       g.clearRect(0, 0, cw, ch)
-      if (!lm || !settingsRef.current.skeleton && phaseRef.current !== 'waiting') return
-      const sc = Math.max(cw / vw, ch / vh)
-      const ox = (cw - vw * sc) / 2, oy = (ch - vh * sc) / 2
+      const gameView = settingsRef.current.view !== 'camera'
+      if (!lm) { avatar.update(null, performance.now()); return }
+      if (!gameView && !settingsRef.current.skeleton && phaseRef.current !== 'waiting') return
+      // game view: fit the camera frame below the question card so the avatar's head stays visible
+      const top = gameView ? 150 : 0, ah = ch - top
+      const sc = Math.max(cw / vw, ah / vh)
+      const ox = (cw - vw * sc) / 2, oy = top + (ah - vh * sc) / 2
       const mirror = settingsRef.current.facing === 'user'
       const P = (i: number) => { const x = lm[i].x * vw * sc + ox; return { x: mirror ? cw - x : x, y: lm[i].y * vh * sc + oy, v: lm[i].visibility ?? 1 } }
+      if (gameView) {
+        // game world: the child appears as the fox-hoodie avatar that copies their pose
+        avatar.update(lm.map((_, i) => P(i)), performance.now())
+        avatar.drawBody(g); avatar.drawHands(g)
+      } else {
       g.lineCap = 'round'
       g.lineWidth = 7
       g.strokeStyle = 'rgba(255,255,255,.75)'
@@ -358,6 +370,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
       for (const i of [15, 16, 19, 20]) {
         const p = P(i); if (p.v < 0.3) continue
         g.fillStyle = '#FFC93C'; g.beginPath(); g.arc(p.x, p.y, i > 16 ? 7 : 11, 0, Math.PI * 2); g.fill()
+      }
       }
       const qq = queueRef.current[qiRef.current]
       if (qq && phaseRef.current === 'prompt') {
@@ -405,7 +418,9 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
 
       {/* camera stage */}
       <div ref={boxRef} className="relative flex-1 overflow-hidden rounded-[28px] bg-[#101736]">
-        <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ transform: settings.facing === 'user' ? 'scaleX(-1)' : undefined }} />
+        {settings.view !== 'camera' && <World scene="meadow" />}
+        {/* the camera keeps running for recognition; in game view its image is simply not shown */}
+        <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ transform: settings.facing === 'user' ? 'scaleX(-1)' : undefined, opacity: settings.view !== 'camera' ? 0 : 1 }} />
         <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
 
         {/* question card */}
@@ -462,7 +477,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
         )}
         {phase === 'intro' && <CameraIntro onStart={start} />}
         {phase === 'loading' && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center">
+          <div className="absolute inset-0 grid place-items-center bg-[#2C3B73]/90 p-6 text-center">
             <div>
               <Mascot mood="think" size={110} />
               <p className="mt-3 text-2xl font-black">じゅんび ちゅう…</p>

@@ -7,6 +7,7 @@ import type { CamPhase } from '../lib/useCameraPose'
 import type { CamError } from '../lib/vision'
 import type { Lang } from '../data/actions'
 import { svgUrl } from '../lib/art'
+import { World, type Scene } from './World'
 import type { Word } from '../data/words'
 
 /** Picture of a word for the question card (so pre-readers know what to look for). */
@@ -28,6 +29,8 @@ export interface ShellProps {
   canvasRef: RefObject<HTMLCanvasElement>
   cam: { videoRef: RefObject<HTMLVideoElement>; boxRef: RefObject<HTMLDivElement>; phase: CamPhase; err: CamError | null; loadPct: number; start: () => void }
   mirror: boolean
+  scene: Scene
+  gameView: boolean
   waiting: boolean
   onListen: () => void
   onExit: () => void
@@ -52,7 +55,9 @@ export function MiniShell(p: ShellProps) {
       </div>
 
       <div ref={cam.boxRef} className="relative flex-1 overflow-hidden rounded-[28px] bg-[#101736]">
-        <video ref={cam.videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ transform: p.mirror ? 'scaleX(-1)' : undefined, opacity: 0.85 }} />
+        {p.gameView && <World scene={p.scene} />}
+        {/* the camera keeps running for recognition; in game view its image is simply not shown */}
+        <video ref={cam.videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ transform: p.mirror ? 'scaleX(-1)' : undefined, opacity: p.gameView ? 0 : 0.85 }} />
         <canvas ref={p.canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
         {p.children}
 
@@ -80,7 +85,7 @@ export function MiniShell(p: ShellProps) {
         )}
         {cam.phase === 'intro' && <CameraIntro onStart={() => { tapFx(); cam.start() }} />}
         {cam.phase === 'loading' && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center">
+          <div className="absolute inset-0 grid place-items-center bg-[#2C3B73]/90 p-6 text-center">
             <div>
               <Mascot mood="think" size={110} />
               <p className="mt-3 text-2xl font-black">じゅんび ちゅう…</p>
