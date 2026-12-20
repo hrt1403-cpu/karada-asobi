@@ -5,7 +5,8 @@ export class Quality {
   private cool = 0
   constructor(private ceiling:number) {}
   sample(ms:number, ratio:number) {
-    if (ms>200 || ms<=0 || this.cool > 0 && this.cool--) return ratio
+    if (ms>200 || ms<=0) return ratio
+    if (this.cool>0) { this.cool--; return ratio }
     this.slow = Math.max(0,this.slow+(ms>22?2:-1))
     this.fast = ms<18.5 ? this.fast+1 : Math.max(0,this.fast-12)
     if(this.slow<32 && this.fast<240) return ratio

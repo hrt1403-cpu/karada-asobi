@@ -4,7 +4,7 @@ import { useCameraPose } from '../lib/useCameraPose'
 import { Align } from './Align'
 
 export function HandMenu() {
-  const {save,setRemote} = useStore()
+  const {save,setRemote,aligned} = useStore()
   const ring = useRef<HTMLDivElement>(null)
   const dwell = useRef({target:null as HTMLButtonElement|null, since:0,last:0,locked:false,x:0,y:0})
   const cam = useCameraPose(save.settings.facing, f=>{
@@ -43,9 +43,11 @@ export function HandMenu() {
     }
   },0,true)
   useEffect(()=>{
+    if(aligned.current) cam.align.skip()
     const timer=setTimeout(cam.start,20)
     return ()=>clearTimeout(timer)
   },[])
+  useEffect(()=>{if(cam.align.done) aligned.current=true},[cam.align.done,aligned])
   return <>
     <div ref={cam.boxRef} className="pointer-events-none fixed inset-0 z-40">
       <video muted playsInline ref={cam.videoRef} className="absolute w-px opacity-0"/>

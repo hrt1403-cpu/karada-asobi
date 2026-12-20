@@ -251,15 +251,19 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
       const poseP = MOCK ? Promise.resolve(null) : loadPose((got, total) => setLoadPct(total ? got / total : 0))
       // fine face-touch questions use Hand Landmarker too: start that download in the background
       if (queueRef.current.some(x => ACTIONS[x.action].fine)) void loadHands().then(h => { handRef.current = h })
+      // A permission prompt can outlive a failed model request.
+      void poseP.catch(()=>{})
       let stream: MediaStream | null
       try { stream = await camP } catch (e) {
         setCamErr((e as { kind?: CamError }).kind ?? camErrorKind(e)); setPhase('error'); return
       }
+      if (!videoRef.current) { stream?.getTracks().forEach(t=>t.stop()); return }
+      // Stop the stream on unmount even while the model is still downloading.
+      streamRef.current = stream
       try { poseRef.current = await poseP } catch (e) {
         console.error(e); stream?.getTracks().forEach(t => t.stop()); setCamErr('model'); setPhase('error'); return
       }
       if (!videoRef.current) { stream?.getTracks().forEach(t=>t.stop()); return }
-      streamRef.current = stream
       const v = videoRef.current!
       if (stream) { v.srcObject = stream; await v.play().catch(() => {}) }
       lastBodySeen.current = 0

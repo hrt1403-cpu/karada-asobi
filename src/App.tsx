@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { Mode } from './data/stages'
 import { load, persist, type SaveData } from './lib/storage'
 import { setVolume } from './lib/sfx'
@@ -29,6 +29,7 @@ export type Screen =
   | { name: 'minis' } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'bubble'; duo?: boolean; mode: Mode; run: number } | { name: 'homerun'; mode: Mode; run: number } | { name: 'rhythm'; mode: Mode; run: number; song: string } | { name: 'songs'; mode: Mode } | { name: 'miniResult'; result: MiniRes }
 
 interface Store {
+  aligned:{current:boolean}
   remote:boolean
   setRemote:(v:boolean)=>void
   save: SaveData
@@ -39,7 +40,9 @@ const Ctx = createContext<Store>(null!)
 export const useStore = () => useContext(Ctx)
 
 export function App() {
-  const [remote,setRemote]=useState(false)
+  const aligned=useRef(false)
+  const [remote,enableRemote]=useState(false)
+  const setRemote=(on:boolean)=>{ aligned.current=false; enableRemote(on) }
   const [save, setSave] = useState<SaveData>(load)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const update = useCallback((f: (d: SaveData) => SaveData) => {
@@ -50,7 +53,7 @@ export function App() {
   const key = 'run' in screen ? `${screen.name}-${screen.mode}-${screen.run}` : screen.name + ('mode' in screen ? screen.mode : '')
 
   return (
-    <Ctx.Provider value={{ save, update, go, remote, setRemote }}>
+    <Ctx.Provider value={{ save, update, go, remote, setRemote, aligned }}>
       <AnimatePresence mode="wait">
         <motion.div key={key} className="min-h-[100dvh]"
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>

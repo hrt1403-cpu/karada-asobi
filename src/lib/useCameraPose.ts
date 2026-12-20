@@ -35,16 +35,20 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
     try {
       const camP = openCamera(facing).catch(e => { if (MOCK) return null; throw e })
       const poseP = MOCK ? Promise.resolve(null) : loadPose((g, t) => setLoadPct(t ? g / t : 0),duo)
+      // A permission prompt can outlive a failed model request.
+      void poseP.catch(()=>{})
       let stream: MediaStream | null
       try { stream = await camP } catch (e) { setErr((e as { kind?: CamError }).kind ?? camErrorKind(e)); setPhase('error'); return }
+      if (!videoRef.current) { stream?.getTracks().forEach(t=>t.stop()); return }
+      // Stop the stream on unmount even while the model is still downloading.
+      streamRef.current = stream
       try { poseRef.current = await poseP } catch { stream?.getTracks().forEach(t => t.stop()); setErr('model'); setPhase('error'); return }
       if (!videoRef.current) { stream?.getTracks().forEach(t=>t.stop()); return }
-      streamRef.current = stream
       const v = videoRef.current!
       if (stream) { v.srcObject = stream; await v.play().catch(() => {}) }
       setPhase('ready')
     } catch { setErr('unknown'); setPhase('error') }
-  }, [facing])
+  }, [facing,duo])
 
   useEffect(() => () => { streamRef.current?.getTracks().forEach(t => t.stop()) }, [])
 
