@@ -1,5 +1,6 @@
 import { useTracking } from './useTracking'
 import { pointer } from './pointer'
+import {jumpLanes,type Jumper} from './jump'
 import { pairFrame } from './pair'
 import { useAlign } from '../components/Align'
 // Shared camera + Pose loop for the mini-games. Gives each frame the child's hands and body in
@@ -12,7 +13,7 @@ import { camErrorKind, loadPose, openCamera, type CamError } from './vision'
 export type CamPhase = 'intro' | 'loading' | 'error' | 'ready'
 export interface ScreenHand { id: 'L' | 'R' | '2L' | '2R'; x: number; y: number }
 export interface ScreenBody { cx: number; cy: number; S: number; noseY: number | null }
-export interface Frame { hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number; pts: { x: number; y: number; v: number }[] | null }
+export interface Frame { jumpers?:(Jumper|null)[]; hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number; pts: { x: number; y: number; v: number }[] | null }
 
 const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mock')
 
@@ -20,7 +21,7 @@ const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mo
  * topInset: in game view the camera frame is fitted into the area BELOW the question card.
  * (In camera view the overlay must match the full-screen video.)
  */
-export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false, duo=false, posture:'hands'|'shoulders'|'knees'='hands') {
+export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false, duo=false, posture:'hands'|'shoulders'|'knees'|'jump'='hands') {
   const align = useAlign()
   const videoRef = useRef<HTMLVideoElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -85,6 +86,13 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       const ah = ch - topInset
       const sc = Math.max(cw / vw, ah / vh), ox = (cw - vw * sc) / 2, oy = topInset + (ah - vh * sc) / 2
       const mirror = facing === 'user'
+      if(posture==='jump'){
+        const lanes=jumpLanes(duo?poses:lm?[lm]:[],mirror,duo)
+        const ok=lanes.every(Boolean)
+        const ready=align.check(lm,mirror,vw/vh,now,ok?'✨ ばっちり！':duo?'ふたりで ひだりと みぎに あしまで うつそう':'あしまで うつしてね')
+        cb.current({hands:[],body:null,pts:null,cw,ch,now,jumpers:ready?lanes:undefined})
+        return
+      }
       if(duo){
         const pair=pairFrame(poses,mirror,cw,ch,topInset)
         const ready=align.check(undefined,mirror,vw/vh,now,pair.hint)
@@ -120,7 +128,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [phase, facing, topInset,posture])
+  }, [phase, facing, topInset,posture,duo])
 
   return { tracking, duo, align, videoRef, boxRef, phase, err, loadPct, start }
 }

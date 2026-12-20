@@ -11,6 +11,7 @@ import './hub.css'
 
 const groups: Record<string, MiniId[]> = {
   すべて: [
+    'jump',
     'flight',
     'kick',
     'pop',
@@ -24,10 +25,10 @@ const groups: Record<string, MiniId[]> = {
     'keeper',
     'slash',
   ],
-  スポーツ: ['kick', 'ski', 'homerun', 'keeper'],
+  スポーツ: ['jump', 'kick', 'ski', 'homerun', 'keeper'],
   かんたん: ['pop', 'bubble', 'picnic', 'mole'],
   ぼうけん: ['flight', 'reef', 'slash', 'rhythm'],
-  ふたり: ['bubble'],
+  ふたり: ['jump', 'bubble'],
 }
 const languages: [Mode, string][] = [
   ['en', 'English'],
@@ -52,7 +53,7 @@ export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
   function play(id: MiniId) {
     tapFx()
     if (id === 'rhythm') go({ name: 'songs', mode })
-    else if (id === 'bubble') go({ name: id, mode, run: Date.now(), duo: pair })
+    else if (id === 'bubble' || id === 'jump') go({ name: id, mode, run: Date.now(), duo: pair })
     else go({ name: id, mode, run: Date.now() })
   }
   return (
@@ -158,7 +159,9 @@ export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
                   <span className="sparkles">✦</span>
                 </span>
                 <span className="caption">
-                  <strong>{pair ? 'ふたりで あわ わり' : info.title}</strong>
+                  <strong>
+                    {pair ? (id === 'jump' ? 'ふたりで ハードル' : 'ふたりで あわ わり') : info.title}
+                  </strong>
                   {Icon.play(20)}
                 </span>
               </button>

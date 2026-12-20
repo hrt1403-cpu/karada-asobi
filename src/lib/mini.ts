@@ -3,7 +3,7 @@ import type { Mode } from '../data/stages'
 import type { Word } from '../data/words'
 import type { SaveData } from './storage'
 
-export type MiniId = 'kick'|'ski'|'picnic'|'pop' | 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
+export type MiniId = 'jump'|'kick'|'ski'|'picnic'|'pop' | 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
 
 export interface MiniResult {
   harvest?:{bestCombo:number;smashed:number};team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
@@ -11,6 +11,7 @@ export interface MiniResult {
 }
 
 export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: string; sticker: string }> = {
+  jump:{title:'ぴょんぴょん ハードル',sub:'バーが ひかったら ちいさく ジャンプ！',color:'#1258be',sticker:'jump'},
   kick: {title:'ひざポン サッカー',sub:'ひざを すこし あげて シュート！',color:'#112968',sticker:'kick'},
   ski: {title:'きらきら スキー',sub:'からだを かたむけて ほしを とろう！',color:'#173576',sticker:'ski'},
   picnic: {title:'もぐもぐ キャッチ',sub:'みぎ ひだりに うごいて くだものを あつめよう！',color:'#226047',sticker:'picnic'},

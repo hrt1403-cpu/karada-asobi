@@ -172,3 +172,16 @@
     0 0 22px #ff8a27;
   transform: rotate(-3deg);
 }
+.jumpPark .parkChain {
+  bottom: 1%;
+}
+.jumpPark .parkChain span {
+  font-size: clamp(13px, 3vw, 20px);
+  padding: 5px 10px;
+}
+.jumpPark .parkCall {
+  background: #19265fef;
+  color: #fff381;
+  border-color: #fff381;
+  pointer-events: none;
+}

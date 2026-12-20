@@ -30,7 +30,7 @@ export function PlayDemo({ id, pair, step }: { id: Park; pair: boolean; step: nu
       height = 0,
       raf = 0
     // Hold at the end of each spoken line if the voice needs more time.
-    const beats = [0, 0.64, 1.83, 3.84, 6.12, 9.48]
+    const beats = id === 'jump' ? [0, 1.4, 2.65, 3.84] : [0, 0.64, 1.83, 3.84, 6.12, 9.48]
     function draw(now: number) {
       const c = fx.current
       if (!c) return
@@ -86,8 +86,10 @@ export function PlayDemo({ id, pair, step }: { id: Park; pair: boolean; step: nu
           />
         </div>
       )}
-      {id === "slash" && step === 3 && (
-        <strong className="absolute left-2 top-2 rounded-full bg-purple-950 px-3 py-1 text-yellow-100">ばくだんは よけよう！</strong>
+      {id === 'slash' && step === 3 && (
+        <strong className="absolute left-2 top-2 rounded-full bg-purple-950 px-3 py-1 text-yellow-100">
+          ばくだんは よけよう！
+        </strong>
       )}
       <strong className="absolute right-2 top-2 rounded-full bg-yellow-200 px-3 py-1 text-indigo-950">
         ★ {score}

@@ -23,7 +23,7 @@ export type Screen =
   | { name: 'mole'; mode: Mode; run: number }
   | { name: 'slash'; mode: Mode; run: number }
   | { name: 'keeper'; mode: Mode; run: number }
-  | { name: 'bubble'; duo?: boolean; mode: Mode; run: number }
+  | { name: 'bubble' | 'jump'; duo?: boolean; mode: Mode; run: number }
   | { name: 'homerun'; mode: Mode; run: number }
   | { name: 'rhythm'; mode: Mode; run: number; song: string }
   | { name: 'songs'; mode: Mode }
@@ -94,7 +94,9 @@ export function App() {
           {(screen.name === 'flight' || screen.name === 'reef') && (
             <VoyageGame id={screen.name} mode={screen.mode} />
           )}
-          {screen.name === 'bubble' && <Arcade id="bubble" duo={screen.duo} mode={screen.mode} />}
+          {(screen.name === 'bubble' || screen.name === 'jump') && (
+            <Arcade id={screen.name} duo={screen.duo} mode={screen.mode} />
+          )}
           {screen.name === 'homerun' && <Arcade id="homerun" mode={screen.mode} />}
           {screen.name === 'rhythm' && <Arcade id="rhythm" mode={screen.mode} song={screen.song} />}
           {screen.name === 'songs' && <SongSelect mode={screen.mode} />}

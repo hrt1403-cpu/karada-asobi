@@ -9,6 +9,11 @@ import type { Lang } from '../data/actions'
 
 type Clip = MiniId | 'pair'
 const script: Record<Clip, string[]> = {
+  jump: [
+    'まわりを あけて あしまで うつそう！',
+    'バーが ひかったら そのばで ちいさく ジャンプ！',
+    'りょうあしで ふんわり ちゃくちしよう！',
+  ],
   kick: ['ゴールを ねらおう！', 'ひざが みえる ところに たとう', 'かたひざを すこし あげて シュート！'],
   ski: [
     'スキーで ほしを あつめよう！',

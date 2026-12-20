@@ -1,3 +1,4 @@
+import { Hurdles } from './hurdles'
 import { COLORS, FRUITS } from '../data/words'
 import { Garden } from './garden'
 import { Ice } from './ice'
@@ -136,6 +137,19 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
       pts[25].y += S
       pts[26].y += S * (1 - 0.55 * clamp((t - 2.14) / 0.4))
       game.frame = { cw: w, ch: h, pts, now: t * 1000, hands: [], body: { cx, cy: h * 0.4, S, noseY: null } }
+    }
+    if (game instanceof Hurdles) {
+      game.demo = true
+      const lift = 0.12 * Math.sin(Math.PI * clamp((t - 2.23) / 0.67))
+      game.frame = {
+        cw: w,
+        ch: h,
+        pts: null,
+        body: null,
+        hands: [],
+        now: t * 1000,
+        jumpers: [{ left: 0.88 - lift, right: 0.88 - lift, hip: 0.54 - lift, shoulder: 0.29 - lift }],
+      }
     }
     game.play(stage)
   }

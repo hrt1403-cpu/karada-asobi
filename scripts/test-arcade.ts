@@ -160,3 +160,61 @@ danger.fever = 5
 danger.bomb = bomb()
 step(danger)
 assert.equal(danger.bomb, undefined)
+
+import { Hurdles } from '../src/arcade/hurdles'
+import { jumpLanes, Takeoff } from '../src/lib/jump'
+const stand = { left: 0.9, right: 0.9, hip: 0.55, shoulder: 0.25 }
+const air = { left: 0.85, right: 0.85, hip: 0.5, shoulder: 0.2 }
+const takeoff = new Takeoff()
+for (let n = 0; n < 8; n++) assert(!takeoff.sample(stand, n * 50))
+let sampleTime = 400
+for (const j of [{ ...air, right: 0.9 }, { ...stand, hip: 0.63 }, stand]) {
+  for (let n = 0; n < 3; n++) {
+    assert(!takeoff.sample(j, sampleTime))
+    sampleTime += 50
+  }
+}
+assert(!takeoff.sample(air, 900))
+assert(!takeoff.sample(air, 900))
+assert(takeoff.sample(air, 950))
+assert(!takeoff.sample(air, 1000))
+assert(!takeoff.sample(null, 1050))
+assert(!takeoff.sample(air, 1100))
+const pos = (x: number) =>
+  Array.from({ length: 33 }, (_, i) => ({ x, y: i < 15 ? 0.25 : i < 25 ? 0.55 : 0.9, visibility: 1 }))
+const bad = pos(0.25)
+bad[27].visibility = 0.2
+assert.deepEqual(jumpLanes([pos(0.75), bad], true, true), [stand, null])
+const hurdles = new Hurdles('jump', 'en', true)
+for (let i = 0; i < 60; i++) step(hurdles)
+assert.equal(hurdles.time, 0)
+for (let i = 0; i < 2300; i++) {
+  const a = i >= 140 && i < 156 ? air : stand,
+    b = i >= 360 && i < 380 ? air : stand
+  hurdles.frame = { now: (i * 1000) / 60, jumpers: [a, b], hands: [], body: null, pts: null, cw: 400, ch: 700 }
+  if (step(hurdles)) break
+}
+assert.deepEqual(hurdles.team, [30, 30])
+assert.equal(hurdles.score, 60)
+assert.equal(hurdles.total, 24)
+assert.equal(hurdles.misses, 22)
+const practice = rehearsal('jump', false, 400, 700)
+for (let i = 0; i < 220; i++) practice.frame(stage)
+assert.equal(practice.game.hits, 1)
+console.log('Jump timing, grounding, missing feet, tutorial and independent lanes passed')
+const solo = new Hurdles('jump', 'ja')
+for (let i = 0; i < 2300; i++) {
+  const jumping = i > 30 && i < 50
+  solo.frame = {
+    now: (i * 1000) / 60,
+    jumpers: [jumping ? air : stand],
+    hands: [],
+    body: null,
+    pts: null,
+    cw: 400,
+    ch: 700,
+  }
+  if (step(solo)) break
+}
+assert.equal(solo.score, 0, 'an early jump cannot clear a later hurdle')
+assert.equal(solo.misses, 12)

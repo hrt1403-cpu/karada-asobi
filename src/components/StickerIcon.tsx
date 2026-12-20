@@ -3,6 +3,7 @@ export function StickerIcon({ id, size = 72, locked = false }: { id: string; siz
   const c = (col: string) => (locked ? '#C9CBD6' : col)
   const ink = locked ? '#B0B3C2' : '#24325F'
   const art: Record<string, JSX.Element> = {
+    jump:<g stroke={ink} strokeWidth="3" strokeLinejoin="round"><path d="M17 48v36H9h20M83 48v36H72h20" strokeWidth="7" fill="none"/><rect x="6" y="36" width="88" height="20" rx="5" fill={c('#fff9d8')}/>{[15,40,65].map(x=><path key={x} d={`M${x} 54l10 -16h13l-10 16Z`} stroke="none" fill={c('#ff3e6a')}/>)}<path d="M35 25L50 7L65 25H55V33H45V25Z" fill={c('#ffdb2c')}/></g>,
     kick:<g stroke={ink} strokeWidth="4"><path d="M8 78V23H92V78" fill="none"/><path d="M12 33L54 78M36 25L88 77M60 25L90 55M88 34L44 78M64 25L14 75" stroke={c('#fff')}/><circle cx="55" cy="64" r="25" fill={c('#ffffff')}/><path d="M55 51L68 61L62 76H47L42 61Z" fill={ink}/></g>,
     ski:<g transform="rotate(27 50 50)" stroke={ink} strokeWidth="3">{[28,55].map((x,i)=><g key={x}><rect x={x} y={6} width={18} height={88} rx={9} fill={c(i?'#ffd439':'#ff417a')}/><rect x={x} y={40} width={18} height={22} rx={4} fill={c('#fff')}/></g>)}</g>,
     picnic:<g stroke={ink} strokeWidth="3"><path d="M50 35Q42 6 76 10Q70 35 50 35Z" fill={c('#74db4e')}/><path d="M50 32C10 9 -3 72 33 88Q42 91 50 87C91 103 105 11 50 32" fill={c('#ff3855')}/><path d="M26 51Q29 41 37 41" stroke={c('#fff')} strokeWidth="7" strokeLinecap="round"/></g>,

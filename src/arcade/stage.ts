@@ -6,11 +6,14 @@ import { Garden } from './garden'
 import { Ice } from './ice'
 import { Canyon } from './canyon'
 import { Lagoon } from './lagoon'
+import { Hurdles } from './hurdles'
 import { Field } from './field'
 import { Harvest } from './harvest'
 
-export function makeRun(id: Park, mode: Mode, song?: string): Run {
+export function makeRun(id: Park, mode: Mode, song?: string, duo = false): Run {
   switch (id) {
+    case 'jump':
+      return new Hurdles(id, mode, duo)
     case 'kick':
     case 'ski':
     case 'pop':
@@ -31,6 +34,7 @@ export function makeRun(id: Park, mode: Mode, song?: string): Run {
   }
 }
 const tool = {
+  jump: '',
   kick: '',
   ski: '',
   picnic: '',

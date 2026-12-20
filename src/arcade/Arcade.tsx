@@ -23,7 +23,7 @@ import './arcade.css'
 export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; duo?: boolean; song?: string }) {
   const { go, save, update } = useStore()
   const settings = save.settings
-  const [game] = useState(() => makeRun(id, mode, song))
+  const [game] = useState(() => makeRun(id, mode, song, duo))
   const [cover] = useState(() => panorama(id))
   const [tracker] = useState(() => new HandTracker())
   const gl = useRef<HTMLCanvasElement>(null),
@@ -40,7 +40,8 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
     combo: 0,
     fever: false,
   })
-  const posture = id === 'kick' ? 'knees' : id === 'ski' || id === 'picnic' ? 'shoulders' : 'hands'
+  const posture =
+    id === 'jump' ? 'jump' : id === 'kick' ? 'knees' : id === 'ski' || id === 'picnic' ? 'shoulders' : 'hands'
   const cam = useCameraPose(
     settings.facing,
     (f) => {
@@ -144,7 +145,15 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       for (const hand of hands) previous.set(hand.id, { x: hand.x, y: hand.y })
       if (posture !== 'hands' && game.frame && now - game.frame.now > 350) game.frame = null
       if (game.phase === 'wait') {
-        seen = (posture === 'hands' ? hands.length : game.frame?.body) ? seen + dt : 0
+        seen = (
+          id === 'jump'
+            ? game.frame?.jumpers?.every(Boolean)
+            : posture === 'hands'
+              ? hands.length
+              : game.frame?.body
+        )
+          ? seen + dt
+          : 0
         if (seen > 0.55) begin()
       } else if (game.phase === 'count') {
         count -= dt
@@ -206,10 +215,10 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       models.dispose()
     }
   }, [cam.phase, game])
-  const world = settings.view !== 'camera'
+  const world = id !== 'jump' && settings.view !== 'camera'
   return (
     <main
-      className={'park safe ' + (id === 'slash' ? 'dojo' : '')}
+      className={'park safe ' + (id === 'slash' ? 'dojo' : id === 'jump' ? 'jumpPark' : '')}
       style={{ background: 'linear-gradient(130deg,' + shade + ',#10162f)' }}
     >
       <header>
@@ -228,7 +237,11 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       <div className="parkTrack">
         <div style={{ width: hud.progress + '%', background: accent }} />
       </div>
-      <div ref={cam.boxRef} className="parkWorld" style={{ backgroundImage: world ? cover : undefined }}>
+      <div
+        ref={cam.boxRef}
+        className="parkWorld"
+        style={{ backgroundImage: world || id === 'jump' ? cover : undefined }}
+      >
         <video
           ref={cam.videoRef}
           muted
@@ -245,7 +258,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
                   pointerEvents: 'none' as const,
                 }
               : {}),
-            objectFit: duo ? 'fill' : 'cover',
+            objectFit: id === 'jump' ? 'contain' : duo ? 'fill' : 'cover',
             transform: settings.facing === 'user' ? 'scaleX(-1)' : undefined,
           }}
         />
@@ -253,7 +266,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
         <canvas ref={fx} />
         {cam.phase === 'intro' && (
           <Lesson
-            id={duo ? 'pair' : id}
+            id={duo && id === 'bubble' ? 'pair' : id}
             title={title}
             onStart={() => {
               tapFx()

@@ -1,4 +1,5 @@
 export const parks = {
+  jump: ['#096bea', '#63eaff', '#113c91', '#ffdf31', 'にじいろ スタジアム'],
   kick: ['#2755cd', '#f8d965', '#112968', '#adff75', 'そらの サッカーじょう'],
   ski: ['#2149a6', '#8bfbef', '#173576', '#ffda78', 'ほしふる ゲレンデ'],
   picnic: ['#3bbadb', '#fff5ac', '#226047', '#ffec82', 'おやつの おか'],
@@ -220,7 +221,7 @@ export function panorama(id: Park) {
     bottom +
     '"/><rect width="1200" height="540" fill="url(#sky)"/>' +
     dot(540, 270, 340, 'url(#glow)') +
-    (id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
+    (id === 'jump' || id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
       ? outdoors(id)
       : id === 'rhythm'
         ? galaxy()
@@ -244,7 +245,7 @@ function outdoors(id: Park) {
       dot(-40, 0, 36, '#ffffff99') + dot(0, -23, 52, '#ffffff99') + dot(52, -4, 31, '#ffffff99'),
     ),
   )
-  if (id === 'kick')
+  if (id === 'jump' || id === 'kick')
     return (
       clouds +
       fans(320) +
