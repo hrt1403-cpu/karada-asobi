@@ -18,7 +18,7 @@ export type Screen =
   | { name: 'stickers' }
   | { name: 'settings' }
   | { name: 'minis' }
-  | { name: 'daruma' | 'kick' | 'ski' | 'picnic' | 'pop'; mode: Mode; run: number }
+  | { name: 'boxing' | 'daruma' | 'kick' | 'ski' | 'picnic' | 'pop'; mode: Mode; run: number }
   | { name: 'flight' | 'reef'; mode: Mode; run: number }
   | { name: 'mole'; mode: Mode; run: number }
   | { name: 'slash'; mode: Mode; run: number }
@@ -84,7 +84,8 @@ export function App() {
           {screen.name === 'stickers' && <StickerBook />}
           {screen.name === 'settings' && <Settings />}
           {(screen.name === 'home' || screen.name === 'minis') && <MiniSelect mode={mode} setMode={setMode} />}
-          {(screen.name === 'daruma' ||
+          {(screen.name === 'boxing' ||
+            screen.name === 'daruma' ||
             screen.name === 'kick' ||
             screen.name === 'ski' ||
             screen.name === 'picnic' ||

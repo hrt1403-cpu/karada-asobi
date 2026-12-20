@@ -13,6 +13,9 @@ p[11].x=.4;p[12].x=.6
 assert.match(direction(p,true,1),/りょうて/)
 p[15].y=p[16].y=.2
 assert.match(direction(p,true,1),/ばっちり/)
+p[16].visibility=0
+assert.equal(direction(p,true,1),"みぎてを みせてね")
+p[16].visibility=1
 p[11].x=.7;p[12].x=.9
 assert.match(direction(p,true,1),/みぎ/)
 assert.match(direction(p,false,1),/ひだり/)

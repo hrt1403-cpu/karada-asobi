@@ -70,14 +70,14 @@ export function MiniShell(p: ShellProps) {
       </div>
 
       <div ref={cam.boxRef} className="relative flex-1 overflow-hidden rounded-[28px] bg-[#101736]">
-        {p.gameView && <div className="absolute inset-0 bg-gradient-to-b from-[#3FA4F5] to-[#E6F7FF]" />}
+        {p.gameView && !p.waiting && <div className="absolute inset-0 bg-gradient-to-b from-[#3FA4F5] to-[#E6F7FF]" />}
         {/* the camera keeps running for recognition; in game view its image is simply not shown */}
-        <video ref={cam.videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ objectFit:cam.duo?'fill':'cover',transform: p.mirror ? 'scaleX(-1)' : undefined, opacity: p.gameView ? 0 : 0.85 }} />
+        <video ref={cam.videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ objectFit:p.waiting?'contain':cam.duo?'fill':'cover',transform: p.mirror ? 'scaleX(-1)' : undefined, opacity: p.waiting ? 1 : p.gameView ? 0 : 0.85 }} />
         {/* 3D world + game objects (WebGL), then a 2D layer for trails, sparkles and labels */}
-        <canvas ref={p.glRef} className="pointer-events-none absolute inset-0 h-full w-full" />
-        <canvas ref={p.canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={p.glRef} style={{opacity:p.waiting?0:1}} className="pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={p.canvasRef} style={{opacity:p.waiting?0:1}} className="pointer-events-none absolute inset-0 h-full w-full" />
         {p.children}
-        <TrackingNotice tracking={cam.tracking}/>
+        {!p.waiting && <TrackingNotice tracking={cam.tracking}/>}
 
         <AnimatePresence mode="wait">
           {p.prompt && (
@@ -93,7 +93,7 @@ export function MiniShell(p: ShellProps) {
         </AnimatePresence>
 
         {p.waiting && cam.phase === 'ready' && (
-          <Align hint={cam.align.hint} skip={()=>{cam.align.skip(); p.onBegin()}}/>
+          <Align align={cam.align} skip={()=>{cam.align.skip(); p.onBegin()}}/>
         )}
         {cam.phase === 'intro' && <Lesson id={p.id} title={p.title} onStart={() => { tapFx(); cam.start() }} />}
         {cam.phase === 'loading' && (

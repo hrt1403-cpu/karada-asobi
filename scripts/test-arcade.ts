@@ -271,3 +271,26 @@ for (let i = 0; i < 230; i++) march(walking)
 for (let i = 0; i < 60; i++) march(walking, 25 + (Math.floor(i / 20) % 2), false, 0, 10)
 assert.equal(walking.outcome, 'out')
 console.log('Daruma light steps, settling, sway and continued walking passed')
+
+import { Boxing } from '../src/arcade/boxing'
+for (const dt of [1 / 60, 0.1]) {
+  const demo = rehearsal('boxing', false, 400, 700)
+  for (let t = 0; t < 3.8; t += dt) demo.frame({ ...stage, hands: [], dt })
+  assert.equal(demo.game.hits, 2)
+}
+const boxer = new Boxing('boxing', 'ja')
+function punch(x: number, z: number) {
+  const pts = Array.from({ length: 33 }, (_, i) => ({ x, y: 322, z: i === 15 ? z : 0, v: 1 }))
+  boxer.frame = { pts, body: { cx: 200, cy: 322, S: 100, noseY: null }, now: boxer.time * 1000, hands: [], cw: 400, ch: 700 }
+  step(boxer, { x, y: 322 })
+}
+for (let i = 0; i < 60; i++) punch(120, 0)
+assert.equal(boxer.hits, 0)
+punch(120, -40)
+assert.equal(boxer.hits, 1)
+for (let i = 0; i < 60; i++) punch(280, -40)
+assert.equal(boxer.hits, 1)
+punch(280, 0)
+punch(280, -40)
+assert.equal(boxer.hits, 2)
+console.log('Boxing tutorial, forward punches, held guard and retraction passed')

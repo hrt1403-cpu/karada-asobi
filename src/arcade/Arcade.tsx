@@ -252,14 +252,21 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       <div
         ref={cam.boxRef}
         className="parkWorld"
-        style={{ backgroundImage: world || id === 'jump' ? cover : undefined }}
+        style={{
+          backgroundImage:
+            waiting && cam.phase === 'ready'
+              ? 'linear-gradient(#110f31,#28225c)'
+              : world || id === 'jump'
+                ? cover
+                : undefined,
+        }}
       >
         <video
           ref={cam.videoRef}
           muted
           playsInline
           style={{
-            opacity: world && (id !== 'slash' || waiting) ? 0 : 1,
+            opacity: !waiting && world && id !== 'slash' ? 0 : 1,
             ...(world && id === 'slash' && !waiting
               ? {
                   inset: 'auto 1.5% 2% auto',
@@ -270,7 +277,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
                   pointerEvents: 'none' as const,
                 }
               : {}),
-            objectFit: id === 'jump' ? 'contain' : duo ? 'fill' : 'cover',
+            objectFit: waiting || id === 'jump' ? 'contain' : duo ? 'fill' : 'cover',
             transform: settings.facing === 'user' ? 'scaleX(-1)' : undefined,
           }}
         />
@@ -295,8 +302,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
         {cam.phase === 'error' && cam.err && <CameraError kind={cam.err} onRetry={cam.start} onBack={exit} />}
         {cam.phase === 'ready' && waiting && (
           <Align
-            hint={cam.align.hint}
-            handsFree={posture !== 'hands'}
+            align={cam.align}
             skip={() => {
               cam.align.skip()
               begin()
@@ -308,7 +314,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
             3Dが ひらけないよ ・ もどる
           </button>
         )}
-        <TrackingNotice tracking={cam.tracking} />
+        {!waiting && <TrackingNotice tracking={cam.tracking} />}
         {!waiting && (
           <div className="parkOverlay">
             {hud.prompt && (

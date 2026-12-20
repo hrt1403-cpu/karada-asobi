@@ -1,3 +1,4 @@
+import { Boxing } from './boxing'
 import type { Mode } from '../data/stages'
 import type { Park } from './scenery'
 import { type Stage, type Run, clamp, ring } from './run'
@@ -13,6 +14,8 @@ import { Harvest } from './harvest'
 
 export function makeRun(id: Park, mode: Mode, song?: string, duo = false): Run {
   switch (id) {
+    case 'boxing':
+      return new Boxing(id, mode)
     case 'daruma':
       return new Daruma(id, mode)
     case 'jump':
@@ -37,6 +40,7 @@ export function makeRun(id: Park, mode: Mode, song?: string, duo = false): Run {
   }
 }
 const tool = {
+  boxing: '',
   daruma: '',
   jump: '',
   kick: '',

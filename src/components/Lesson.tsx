@@ -9,6 +9,11 @@ import type { Lang } from '../data/actions'
 
 type Clip = MiniId | 'pair'
 const script: Record<Clip, string[]> = {
+  boxing: [
+    'まわりを あけて りょうてを むねの まえに！',
+    'ひかった ミットに やさしく パンチ！',
+    'てを もどして もういっかい！',
+  ],
   daruma: [
     'おにが うしろを むいたら そのばで あしぶみ！',
     'ふりむいたら ピタッと とまろう！',

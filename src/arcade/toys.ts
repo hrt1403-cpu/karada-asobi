@@ -106,6 +106,23 @@ function toy(id: string) {
             x = k * (0.37 + y * y * 0.37)
           add(red, x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y)), 0.09, 0.028, 0.035, k * (0.5 - y))
         }
+  } else if (id === 'jabL' || id === 'jabR') {
+    const side = id === 'jabL' ? 1 : -1,
+      color = side === 1 ? 0xff284c : 0x187fff
+    add(ink, 0, -0.83, 0, 0.64, 0.39, 0.48, 0, 'box')
+    add(gold, 0, -0.87, 0.48, 0.63, 0.1, 0.06, 0, 'box')
+    add(color, 0, 0.2, 0, 0.96, 0.91, 0.73)
+    add(color, 0.68 * side, -0.19, 0.27, 0.38, 0.58, 0.41, -side * 0.5)
+    add(cream, -0.19 * side, 0.6, 0.61, 0.32, 0.084, 0.055, side * 0.24)
+    add(cream, 0, -0.84, 0.55, 0.23, 0.18, 0.05, 0, 'box')
+  } else if (id === 'mitt' || id === 'lit') {
+    const lit = id === 'lit'
+    add(ink, 0, -0.65, -0.2, 0.5, 0.65, 0.3)
+    add(lit ? gold : 0x5a52b3, 0, 0, 0, 0.97, 1.07, 0.46)
+    add(ink, 0, 0, 0.18, 0.88, 0.98, 0.4)
+    add(lit ? 0xff5630 : 0x392d74, 0, 0, 0.38, 0.71, 0.78, 0.31)
+    add(lit ? cream : 0x645da7, 0, 0, 0.6, 0.51, 0.51, 0.12)
+    add(lit ? gold : ink, 0, 0, 0.69, 0.36, 0.36, 0.08)
   } else if (id === 'glove') {
     add(0x1364ca, 0, -0.33, 0, 0.78, 0.76, 0.39)
     add(mint, 0, -0.93, 0, 0.65, 0.25, 0.38, 0, 'box')

@@ -14,7 +14,7 @@ import { camErrorKind, loadPose, openCamera, type CamError } from './vision'
 export type CamPhase = 'intro' | 'loading' | 'error' | 'ready'
 export interface ScreenHand { id: 'L' | 'R' | '2L' | '2R'; x: number; y: number }
 export interface ScreenBody { cx: number; cy: number; S: number; noseY: number | null }
-export interface Frame { jumpers?:(Jumper|null)[]; hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number; pts: { x: number; y: number; v: number }[] | null }
+export interface Frame { jumpers?:(Jumper|null)[]; hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number; pts: { x: number; y: number; z?:number; v: number }[] | null }
 
 const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mock')
 
@@ -88,6 +88,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       const ah = ch - topInset
       const sc = Math.max(cw / vw, ah / vh), ox = (cw - vw * sc) / 2, oy = topInset + (ah - vh * sc) / 2
       const mirror = facing === 'user'
+      align.preview(duo?poses:lm?[lm]:[],mirror,v?.videoHeight?v.videoWidth/v.videoHeight:vw/vh,duo,posture)
       if(posture==='jump'){
         const lanes=jumpLanes(duo?poses:lm?[lm]:[],mirror,duo)
         const ok=lanes.every(Boolean)
@@ -103,7 +104,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       }
       const P = (i: number) => {
         const x = s![i].x * vw * sc + ox
-        return { x: mirror ? cw - x : x, y: s![i].y * vh * sc + oy, v: s![i].visibility ?? 1 }
+        return { x: mirror ? cw - x : x, y: s![i].y * vh * sc + oy, z: s![i].z === undefined ? undefined : s![i].z! * vw * sc, v: s![i].visibility ?? 1 }
       }
       const hands: ScreenHand[] = []
       const pts = s && s.length >= 29 ? s.map((_, i) => P(i)) : null
@@ -122,7 +123,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       const mh = MOCK ? (window as unknown as { __mockHands?: ScreenHand[] }).__mockHands : undefined
       if (mh && menu && !align.done) align.skip()
       if(posture!=='hands'){
-        const knees=[23,24,25,26].every(i=>lm?.[i] && (lm[i].visibility??1)>.58 && lm[i].y<.98)
+        const knees=[11,12,23,24,25,26].every(i=>lm?.[i] && (lm[i].visibility??1)>.58 && lm[i].y>0 && lm[i].y<.98 && lm[i].x>0 && lm[i].x<1)
         const hint=!body?'かたを みせてね':posture==='knees'&&!knees?'ひざを みせてね':Math.abs(body.cx/cw-.5)>.17?'まんなかに たってね':'✨ ばっちり！'
         if(!align.check(lm,mirror,vw/vh,now,hint))body=null
       }else if (!mh && !align.check(lm, mirror, vw/vh, now)) hands.length = 0

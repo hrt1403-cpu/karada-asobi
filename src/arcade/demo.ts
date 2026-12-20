@@ -127,6 +127,16 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
         f.vy = h * (-0.48 + 0.224 * t)
       }
     }
+    if (id === 'boxing') {
+      for (const side of [-1, 1]) {
+        const punch = Math.max(0, 1 - Math.abs(t - (side < 0 ? 1.48 : 3.1)) / 0.38)
+        move(
+          w / 2 + side * unit * (0.13 + 0.09 * punch),
+          h * 0.46 + unit * 0.29 * (1 - punch),
+          side < 0 ? 'L' : 'R',
+        )
+      }
+    }
     if (id === 'pop') move(w * (0.88 - 0.38 * u), h * (0.7 - 0.15 * u))
     if (id === 'ski' || id === 'picnic' || id === 'kick') {
       const S = unit * 0.22,

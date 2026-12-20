@@ -1,0 +1,89 @@
+.poseGuide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(6px, 2vh, 22px) 6px;
+  background: linear-gradient(#100e4066, transparent 23% 73%, #100e4080);
+  color: white;
+  text-align: center;
+  font-weight: 900;
+}
+.poseGuide canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.poseHint {
+  position: relative;
+  padding: 8px 20px 13px;
+  background: #171542ed;
+  border: 2px solid white;
+  border-radius: 22px;
+  font-size: clamp(16px, 2.8vh, 28px);
+  overflow: hidden;
+  box-shadow: 0 4px 16px #06052f55;
+}
+.poseHint[data-ok='true'] {
+  background: #044c52;
+  border-color: #45ffda;
+}
+.poseHint div {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: #45ffda;
+  height: 6px;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--hold, 0));
+  transition: transform 0.1s linear;
+}
+.poseBottom {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  font-size: clamp(14px, 2.1vh, 20px);
+}
+.poseBottom div {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.poseBottom span,
+.poseBottom button {
+  background: #131339eb;
+  border-radius: 30px;
+  padding: 6px 12px;
+}
+.poseBottom span[data-found='true'] {
+  background: #4ffcd5;
+  color: #0e2441;
+}
+.poseBottom button {
+  border: 1px solid #ffffffaa;
+  padding: 9px 22px;
+}
+@media (max-height: 500px) {
+  .poseGuide {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .poseHint {
+    max-width: 30%;
+  }
+  .poseBottom {
+    align-self: flex-end;
+    max-width: 30%;
+    gap: 4px;
+  }
+  .poseBottom span {
+    padding: 3px 7px;
+  }
+}

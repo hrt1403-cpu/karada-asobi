@@ -80,17 +80,19 @@ export function MiniResult({ result: r }: { result: R }) {
             <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
           </div>
           <div className="text-sm font-bold text-ink/70">
-            {r.game === 'daruma'
-              ? `すすんだ きょり ${r.correct} / ${r.total} ほ`
-              : r.game === 'jump'
-                ? `とべた ハードル ${r.correct} / ${r.total}`
-                : r.game === 'slash'
-                  ? `きった くだもの ${r.correct}こ`
-                  : r.game === 'keeper'
-                    ? `セーブ ${r.correct} / ${r.total}`
-                    : r.game === 'rhythm'
-                      ? `キャッチ ${r.correct} / ${r.total}`
-                      : `せいかい ${r.correct} / ${r.total}`}
+            {r.game === 'boxing'
+              ? `パンチ ${r.correct}かい`
+              : r.game === 'daruma'
+                ? `すすんだ きょり ${r.correct} / ${r.total} ほ`
+                : r.game === 'jump'
+                  ? `とべた ハードル ${r.correct} / ${r.total}`
+                  : r.game === 'slash'
+                    ? `きった くだもの ${r.correct}こ`
+                    : r.game === 'keeper'
+                      ? `セーブ ${r.correct} / ${r.total}`
+                      : r.game === 'rhythm'
+                        ? `キャッチ ${r.correct} / ${r.total}`
+                        : `せいかい ${r.correct} / ${r.total}`}
             ・ベスト {r.best}
           </div>
           {r.harvest && (

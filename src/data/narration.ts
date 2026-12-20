@@ -1,5 +1,8 @@
 // Generated Japanese clips. Keys match the game text, including kana captions.
 export const narration: Readonly<Record<string, string>> = {
+  'まわりを あけて りょうてを むねの まえに！': '287',
+  'ひかった ミットに やさしく パンチ！': '288',
+  'てを もどして もういっかい！': '289',
   'まわりを あけて あしまで うつそう！': '276',
   'バーが ひかったら そのばで ちいさく ジャンプ！': '277',
   'りょうあしで ふんわり ちゃくちしよう！': '278',

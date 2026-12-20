@@ -51,12 +51,12 @@ export function HandMenu() {
   useEffect(()=>{if(cam.align.done) aligned.current=true},[cam.align.done,aligned])
   return <>
     <div ref={cam.boxRef} className="pointer-events-none fixed inset-0 z-40">
-      <video muted playsInline ref={cam.videoRef} className="absolute w-px opacity-0"/>
+      <video muted playsInline ref={cam.videoRef} className="absolute inset-0 h-full w-full bg-indigo-950 object-contain" style={{opacity:cam.align.done?0:1,transform:save.settings.facing==='user'?'scaleX(-1)':undefined}}/>
       <div hidden ref={ring} className="absolute -left-7 -top-7 h-14 w-14 rounded-full border-2 border-white p-1.5 shadow-lg"><div className="grid h-full place-items-center rounded-full bg-white text-2xl">✋</div></div>
     </div>
     {cam.phase!=='ready' && <div className="fixed inset-0 z-40 grid place-items-center bg-indigo-950/90 text-xl font-black text-white">{cam.phase==='error'?'カメラを ひらけないよ':'ての じゅんび ちゅう…'}</div>}
-    {cam.phase==='ready' && !cam.align.done && <div className="fixed inset-0 z-40 bg-indigo-950/70"><Align hint={cam.align.hint} skip={cam.align.skip}/></div>}
-    <TrackingNotice tracking={cam.tracking}/>
+    {cam.phase==='ready' && !cam.align.done && <div className="fixed inset-0 z-40 "><Align align={cam.align} skip={cam.align.skip}/></div>}
+    {cam.align.done && <TrackingNotice tracking={cam.tracking}/>}
     <button data-touch className="fixed bottom-1 right-2 z-50 rounded-full bg-indigo-950 px-3 py-1 text-sm font-bold text-white" onClick={()=>setRemote(false)}>カメラを とめる</button>
   </>
 }

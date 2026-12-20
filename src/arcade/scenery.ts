@@ -1,4 +1,5 @@
 export const parks = {
+  boxing: ['#100835', '#633aa9', '#26145c', '#ffcd37', 'ほしぞら リング'],
   daruma: ['#603894', '#ffaf72', '#531339', '#ffe29b', 'さくらの さんどう'],
   jump: ['#096bea', '#63eaff', '#113c91', '#ffdf31', 'にじいろ スタジアム'],
   kick: ['#2755cd', '#f8d965', '#112968', '#adff75', 'そらの サッカーじょう'],
@@ -222,19 +223,21 @@ export function panorama(id: Park) {
     bottom +
     '"/><rect width="1200" height="540" fill="url(#sky)"/>' +
     dot(540, 270, 340, 'url(#glow)') +
-    (id === 'daruma'
-      ? hill('#a65082', 511, 35) + hill('#663f76', 597, 42)
-      : id === 'jump' || id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
-        ? outdoors(id)
-        : id === 'rhythm'
-          ? galaxy()
-          : id === 'bubble'
-            ? reef()
-            : id === 'mole'
-              ? forest()
-              : id === 'slash'
-                ? festival()
-                : arena(id === 'keeper')) +
+    (id === 'boxing'
+      ? boxingRing()
+      : id === 'daruma'
+        ? hill('#a65082', 511, 35) + hill('#663f76', 597, 42)
+        : id === 'jump' || id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
+          ? outdoors(id)
+          : id === 'rhythm'
+            ? galaxy()
+            : id === 'bubble'
+              ? reef()
+              : id === 'mole'
+                ? forest()
+                : id === 'slash'
+                  ? festival()
+                  : arena(id === 'keeper')) +
     '</svg>'
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
 }
@@ -307,5 +310,36 @@ function outdoors(id: Park) {
       ),
     ) +
     repeat(60, (i) => dot((i * 73) % 1200, 705 + ((i * 31) % 195), 5 + (i % 6), i % 2 ? '#fff' : '#ffbe36'))
+  )
+}
+
+function boxingRing() {
+  return (
+    `<rect width="1200" height="900" fill="url(#sky)"/>
+ <path d="M0 620L1200 620V900H0Z" fill="#201953"/>
+ <ellipse cx="600" cy="825" rx="400" ry="134" fill="#342b81" stroke="#716ae0" stroke-width="8"/>
+ <path d="M180 900L455 620M1020 900L745 620" stroke="#8f83fe" stroke-width="5"/>
+ <path d="M0 298Q600 495 1200 298V620H0" fill="#17103d"/>` +
+    repeat(190, (i) =>
+      dot(
+        (i * 103) % 1200,
+        403 + ((i * 71) % 201),
+        3 + (i % 4),
+        ['#8059dc', '#255493', '#ed628c', '#ffb84e'][i % 4],
+      ),
+    ) +
+    repeat(
+      3,
+      (i) =>
+        `<path d="M0 ${420 + i * 68} Q600 ${545 + i * 68} 1200 ${420 + i * 68}" stroke="${['#ff315b', '#fff6da', '#358bff'][i]}" stroke-width="13" fill="none"/>`,
+    ) +
+    repeat(
+      2,
+      (i) =>
+        `<g transform="translate(${i * 1200} 0) scale(${i ? -1 : 1} 1)"><path d="M280 77L405 77 820 700 455 700Z" fill="#b1edff" opacity=".13"/>
+ <rect x="256" y="40" width="190" height="67" rx="20" fill="#1b133b"/>` +
+        repeat(4, (j) => dot(284 + j * 44, 74, 17, '#fffce1') + dot(284 + j * 44, 74, 63, 'url(#glow)')) +
+        '</g>',
+    )
   )
 }
