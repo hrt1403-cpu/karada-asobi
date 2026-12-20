@@ -34,6 +34,9 @@ export const narration: Readonly<Record<string, string>> = {
   'ふたつの わっかが かさなったら': '019',
   'てを よこに すばやく ふろう！': '020',
   'とんでくる くだものを きろう！': '021',
+  'つづけて きると コンボ！': '274',
+  'おおきな くだものは なんども きろう！': '275',
+
   'くだものを よく みてね': '022',
   'てを ななめに すばやく ふろう！': '023',
   'てで あわを わって あそぼう！': '024',
@@ -289,6 +292,9 @@ export const narration: Readonly<Record<string, string>> = {
 
 // Phrasing for a parent-selected system voice or a failed audio download.
 export const spokenJapanese: Readonly<Record<string, string>> = {
+  'つづけて きると コンボ！': '続けて切ると、コンボ！',
+  'おおきな くだものは なんども きろう！': '大きな果物は、何度も切ろう！',
+
   'ゴールを ねらおう！': 'ゴールを狙おう！',
   'ひざが みえる ところに たとう': '膝が見えるところに立とう！',
   'かたひざを すこし あげて シュート！': '片膝を少し上げて、シュート！',

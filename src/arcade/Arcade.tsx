@@ -14,6 +14,7 @@ import { Icon, Modal, tapFx } from '../components/ui'
 import { panorama, parks, type Park } from './scenery'
 import { Theatre } from './toys'
 import { type Point, type Hand, clamp, shine, stamp } from './run'
+import { Harvest } from './harvest'
 import { Orbit } from './orbit'
 import { makeRun, drawTools } from './stage'
 import './arcade.css'
@@ -112,6 +113,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
           song,
           team: duo ? [...game.team] : undefined,
           score: game.score,
+          harvest: game instanceof Harvest ? { bestCombo: game.bestCombo, smashed: game.smashed } : undefined,
           correct: game.hits,
           total: game.total,
           misses: game.misses,
@@ -279,7 +281,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
                 <span>
                   🩷 {hud.team[0]}　🩵 {hud.team[1]}
                 </span>
-              ) : hud.combo > 1 ? (
+              ) : id !== 'slash' && hud.combo > 1 ? (
                 <span>✦ {hud.combo} れんぞく</span>
               ) : null}
             </div>

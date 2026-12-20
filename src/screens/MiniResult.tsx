@@ -49,6 +49,7 @@ export function MiniResult({ result: r }: { result: R }) {
             <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
           </div>
           <div className="text-sm font-bold text-ink/70">{r.game === 'slash' ? `きった くだもの ${r.correct}こ` : r.game === 'keeper' ? `セーブ ${r.correct} / ${r.total}` : r.game === 'rhythm' ? `キャッチ ${r.correct} / ${r.total}` : `せいかい ${r.correct} / ${r.total}`}・ベスト {r.best}</div>
+          {r.harvest&&<div className="mt-3 flex justify-center gap-3 rounded-2xl bg-orange-50 p-3 text-lg font-black text-orange-800"><span>さいこう {r.harvest.bestCombo} コンボ</span><span>でかフルーツ {r.harvest.smashed}こ</span></div>}
           {r.newStickers.length > 0 && (
             <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
               <div className="font-black">シール ゲット！</div>

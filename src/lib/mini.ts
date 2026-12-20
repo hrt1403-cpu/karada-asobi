@@ -6,7 +6,7 @@ import type { SaveData } from './storage'
 export type MiniId = 'kick'|'ski'|'picnic'|'pop' | 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
 
 export interface MiniResult {
-  team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
+  harvest?:{bestCombo:number;smashed:number};team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
   learned: { word: Word; lang: Lang }[]; newStickers: string[]; best: number; newRecord: boolean; stars: number
 }
 
@@ -22,7 +22,7 @@ export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: stri
   rhythm: { title: 'リズム スター', sub: 'おんがくに あわせて とんでくる ほしを キャッチ！', color: '#7C3AED', sticker: 'note' },
   homerun: { title: 'ホームラン', sub: 'くまの ピッチャーの ボールを バットで かっとばせ！', color: '#E23B3B', sticker: 'bat' },
   bubble: { title: 'あわ わり', sub: 'ふわふわ しゃぼんだまを タッチで わろう！ いろの ミッションも', color: '#3D8BFF', sticker: 'bubble' },
-  slash: { title: 'ことば スラッシュ', sub: '60びょうで くだものを きりまくれ！ きんの りんごは 50てん！', color: '#FF5E4D', sticker: 'watermelon' },
+  slash: { title: 'ことば スラッシュ', sub: 'コンボを つなげて でかフルーツに ちょうせん！', color: '#FF5E4D', sticker: 'watermelon' },
 }
 
 export function langFor(mode: Mode, i: number): Lang {

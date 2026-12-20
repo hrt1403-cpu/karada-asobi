@@ -14,7 +14,11 @@ import type { Lang } from '../data/actions'
 type Clip = MiniId | 'body' | 'pair'
 const script: Record<Clip, string[]> = {
   kick: ['ゴールを ねらおう！', 'ひざが みえる ところに たとう', 'かたひざを すこし あげて シュート！'],
-  ski: ['スキーで ほしを あつめよう！', 'ほしの ほうに からだを かたむけてね', 'ほしに かさなると てんすうが はいるよ'],
+  ski: [
+    'スキーで ほしを あつめよう！',
+    'ほしの ほうに からだを かたむけてね',
+    'ほしに かさなると てんすうが はいるよ',
+  ],
   picnic: ['くだものを かごに いれよう！', 'からだを ひだり みぎに うごかそう', 'くだものの したで キャッチ！'],
   pop: ['ふうせんを わって あそぼう！', 'てを のばしてね', 'すきな いろに タッチ！'],
   flight: [
@@ -40,7 +44,13 @@ const script: Record<Clip, string[]> = {
   keeper: ['キーパーに なって ゴールを まもろう！', 'ボールが とんでくるよ', 'てを のばして ボールを とめよう！'],
   rhythm: ['おんがくに あわせて ほしを とろう！', 'ほしが わっかに きたら', 'リズムに あわせて タッチ！'],
   homerun: ['ボールを うって ホームラン！', 'ふたつの わっかが かさなったら', 'てを よこに すばやく ふろう！'],
-  slash: ['とんでくる くだものを きろう！', 'くだものを よく みてね', 'てを ななめに すばやく ふろう！'],
+  slash: [
+    'とんでくる くだものを きろう！',
+    'くだものを よく みてね',
+    'てを ななめに すばやく ふろう！',
+    'つづけて きると コンボ！',
+    'おおきな くだものは なんども きろう！',
+  ],
   bubble: [
     'てで あわを わって あそぼう！',
     'あかい あわを さがそう！',
@@ -108,11 +118,13 @@ export function Lesson({ title, onStart }: { title: string; onStart: () => void 
         <div className="relative flex w-full flex-1 flex-col items-center justify-between">
           <div className="w-full max-w-lg rounded-2xl bg-indigo-950/85 px-4 py-2">
             <div className="flex items-center justify-between text-sm font-black text-yellow-200">
-              <span>▶ おてほん　{step + 1} / 3</span>
-              <button onClick={() => setStep(3)}>スキップ ▸▸</button>
+              <span>
+                ▶ おてほん　{step + 1} / {script[id].length}
+              </span>
+              <button onClick={() => setStep(script[id].length)}>スキップ ▸▸</button>
             </div>
             <div className="mt-1 flex gap-1">
-              {[0, 1, 2].map((i) => (
+              {script[id].map((_, i) => (
                 <span
                   key={i}
                   className={'h-1.5 flex-1 rounded-full ' + (step >= i ? 'bg-yellow-300' : 'bg-white/25')}
@@ -120,8 +132,14 @@ export function Lesson({ title, onStart }: { title: string; onStart: () => void 
               ))}
             </div>
             <div className="jp mt-2 grid items-center text-[clamp(18px,3.5vw,26px)] font-black">
-              {script[id].map((line,i)=>(
-                <p key={i} className={'col-start-1 row-start-1 '+(step===i?'':'invisible')} aria-hidden={step!==i}>{line}</p>
+              {script[id].map((line, i) => (
+                <p
+                  key={i}
+                  className={'col-start-1 row-start-1 ' + (step === i ? '' : 'invisible')}
+                  aria-hidden={step !== i}
+                >
+                  {line}
+                </p>
               ))}
             </div>
           </div>

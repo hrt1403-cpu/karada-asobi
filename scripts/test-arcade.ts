@@ -116,3 +116,28 @@ pts[26].y = 400
 for (let i = 0; i < 90; i++) step(kick)
 assert.equal(kick.hits, 1, 'low-confidence knee must not score')
 console.log('New sports, body controls and balloons passed')
+
+const demo = rehearsal('slash', false, 400, 700)
+while (demo.game.time < 9.45) demo.frame({ ...stage, dt: 1 / 60, hands: [] })
+assert(demo.game instanceof Harvest)
+assert.equal(demo.game.smashed, 1)
+assert.equal(demo.game.bestCombo, 3)
+const challenge = new Harvest('slash', 'ja')
+challenge.time = 10
+for (let i = 0; i < 70; i++) step(challenge, { x: 200, y: 357 })
+assert.equal(challenge.score, 0)
+for (let j = 0; j < 15; j++) step(challenge, { x: 200, y: 357 }, true)
+assert.equal(challenge.giant?.cuts.length, 1)
+assert.equal(challenge.score, 0)
+for (let j = 0; j < 2; j++) {
+  for (let n = 0; n < 12; n++) step(challenge, { x: 20, y: 357 })
+  step(challenge, { x: 200, y: 357 }, true)
+}
+assert.equal(challenge.score, 100)
+assert.equal(challenge.smashed, 1)
+assert(challenge.fever > challenge.time)
+const noSwing = new Harvest('slash', 'en')
+for (let i = 0; i < 3600; i++) step(noSwing)
+assert.equal(noSwing.score, 0)
+assert.equal(noSwing.smashed, 0)
+console.log('Slash combo, giant fruit and repeat-swipe requirements passed')

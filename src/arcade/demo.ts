@@ -53,6 +53,8 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
       { x: w * 0.5, y: h * 0.94, vx: 0, vy: -h * 0.48, r: unit * 0.11, word: FRUITS[0], spin: 0.42, cut: -1 },
     ]
   }
+  let comboShown = false,
+    giantShown = false
   const previous = new Map<string, Hand>()
   function frame(stage: Stage) {
     const { dt } = stage
@@ -84,7 +86,36 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
       move(w * (0.92 - 0.19 * u), h * (0.77 - 0.26 * u) + lift)
       if (pair) move(w * (0.08 + 0.19 * u), h * (0.77 - 0.26 * u) + lift, '2L')
     }
-    if (game instanceof Canyon || game instanceof Harvest) {
+    if (game instanceof Harvest && t > 3.84) {
+      if (t < 6.12) {
+        if (!comboShown) {
+          comboShown = true
+          game.fruits = [0, 1, 2].map((i) => ({
+            x: w * (0.3 + 0.2 * i),
+            y: h * 0.52,
+            vx: 0,
+            vy: 0,
+            r: unit * 0.09,
+            word: FRUITS[3 + i],
+            spin: 0.4,
+            cut: -1,
+          }))
+        }
+        for (const f of game.fruits)
+          if (f.cut < 0) {
+            f.y = h * (0.52 + 0.41 * (t - 4.95) ** 2)
+            f.vy = 0
+          }
+        move(w * (0.88 - 0.76 * clamp((t - 4.78) / 0.35)), h * 0.52)
+      } else {
+        if (!giantShown) {
+          giantShown = true
+          game.beginGiant()
+        }
+        const p = clamp((t - 6.85) / 0.55, 0, 3)
+        move(w * (0.5 - 0.36 * Math.cos(p * Math.PI)), h * 0.51 + unit * 0.11 * Math.sin(p * Math.PI))
+      }
+    } else if (game instanceof Canyon || game instanceof Harvest) {
       const p = clamp((t - 2.62) / 0.24)
       move(w * (0.15 + 0.7 * p), game instanceof Canyon ? h * 0.55 + lift : h * (0.83 - 0.73 * p) + lift)
       if (game instanceof Harvest && !game.hits) {
