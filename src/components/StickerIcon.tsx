@@ -17,6 +17,17 @@ export function StickerIcon({ id, size = 72, locked = false }: { id: string; siz
     mole: <g><ellipse cx="50" cy="60" rx="30" ry="30" fill={c('#9A6B4F')} /><ellipse cx="50" cy="70" rx="17" ry="13" fill={c('#E9C9A8')} /><circle cx="40" cy="54" r="4" fill={ink} /><circle cx="60" cy="54" r="4" fill={ink} /><ellipse cx="50" cy="64" rx="6" ry="4.5" fill={c('#FF7A9A')} /><ellipse cx="50" cy="90" rx="34" ry="7" fill={c('#5E3B28')} /></g>,
     watermelon: <g><path d="M10 40 A40 40 0 0 0 90 40 Z" fill={c('#3BA55C')} /><path d="M17 40 A33 33 0 0 0 83 40 Z" fill={c('#FF4D6D')} />{[[36, 52], [50, 62], [64, 52]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="2.5" ry="4" fill={ink} />)}</g>,
     ball: <g><circle cx="50" cy="50" r="38" fill={c('#ffffff')} stroke={ink} strokeWidth="3" /><path d="M50 32 L61 40 L57 53 L43 53 L39 40 Z" fill={c('#1f2433')} /><path d="M50 32 V14 M61 40 L78 34 M57 53 L68 68 M43 53 L32 68 M39 40 L22 34" stroke={c('#1f2433')} strokeWidth="3" /></g>,
+    flight:<g transform="rotate(28 50 50)" stroke={ink} strokeWidth="3" strokeLinejoin="round">
+      <path fill={c('#fff4de')} d="M8 47 L50 29 92 47V59L50 53 8 59Z"/>
+      <path fill={c('#ff4555')} d="M37 37Q37 8 50 8T63 37L56 70 69 79V86L50 82 31 86V79L44 70Z"/>
+      <ellipse fill={c('#5ce7ff')} cx="50" cy="34" rx="8" ry="11"/>
+    </g>,
+    reef:<g stroke={ink} strokeWidth="3" strokeLinejoin="round">
+      <path fill={c('#ff7250')} d="M46 41V15H65V25H56V41ZM27 55L7 40V72Z"/>
+      <rect fill={c('#ffbf16')} x="18" y="31" width="74" height="51" rx="25"/>
+      <circle cx="65" cy="56" r="17" fill={c('#58e2fb')}/><circle cx="60" cy="51" r="5" fill="white" stroke="none"/>
+      <path d="M28 51H40M28 59H40" strokeWidth="5" strokeLinecap="round"/>
+    </g>,
     bubble: <g><circle cx="44" cy="54" r="30" fill={c('#9FD8FF')} fillOpacity=".55" stroke={c('#3D8BFF')} strokeWidth="5" /><circle cx="72" cy="28" r="14" fill={c('#FFB3D9')} fillOpacity=".6" stroke={c('#FF4DA6')} strokeWidth="4" /><ellipse cx="34" cy="42" rx="9" ry="5" fill="#fff" transform="rotate(-35 34 42)" /></g>,
     bat: <g><path d="M22 80 L70 20" stroke={c('#C98A55')} strokeWidth="14" strokeLinecap="round" /><path d="M22 80 L34 65" stroke={c('#24325F')} strokeWidth="9" strokeLinecap="round" /><circle cx="76" cy="66" r="13" fill="#fff" stroke={c('#E23B3B')} strokeWidth="3" /></g>,
     note: <g><path d="M40 22 L78 14 V62" stroke={c('#7C3AED')} strokeWidth="7" fill="none" strokeLinecap="round" /><path d="M40 22 V70" stroke={c('#7C3AED')} strokeWidth="7" strokeLinecap="round" /><ellipse cx="30" cy="72" rx="13" ry="10" fill={c('#FF4DD8')} /><ellipse cx="68" cy="64" rx="13" ry="10" fill={c('#3D8BFF')} /></g>,

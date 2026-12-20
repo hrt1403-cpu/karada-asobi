@@ -275,13 +275,6 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     }
   }, [mode, say])
 
-  const {remote}=useStore()
-  useEffect(()=>{
-    if (!remote) return
-    if(phase!=="intro") return
-    const timer=setTimeout(start,3200)
-    return ()=>clearTimeout(timer)
-  },[phase])
   // stop camera when leaving
   useEffect(() => () => {
     stopSpeech()
@@ -559,21 +552,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
 }
 
 export function CameraIntro({ onStart,title='' }: { title?:string; onStart: () => void }) {
-  return (
-    <div className="absolute inset-0 grid place-items-center overflow-y-auto bg-[#2C3B73] p-5 text-center">
-      <div className="max-w-sm">
-        <Lesson title={title}/>
-        <h2 className="mt-4 text-[28px] font-black leading-tight">カメラで からだの<br />うごきを みるよ</h2>
-        <p className="mt-2 font-bold opacity-90">スマホを たてかけて、すこし はなれて たってね。</p>
-        <ul className="mx-auto mt-3 w-fit space-y-1 text-left text-[15px] font-bold opacity-90">
-          <li>・えいぞうは この きかいの なかだけで つかうよ</li>
-          <li>・どこにも おくらないし、ほぞんも しないよ</li>
-          <li>・「きょか」を きかれたら おうちの ひとと おしてね</li>
-        </ul>
-        <BigButton onClick={onStart} color="#FF5E4D" className="mt-6 w-full text-2xl">カメラを つける</BigButton>
-      </div>
-    </div>
-  )
+  return <Lesson title={title} onStart={onStart}/>
 }
 
 const ERR: Record<CamError, { t: string; d: string }> = {

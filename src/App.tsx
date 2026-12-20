@@ -1,3 +1,4 @@
+import { VoyageGame } from './screens/VoyageGame'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { Mode } from './data/stages'
@@ -26,7 +27,7 @@ export type Screen =
   | { name: 'home' } | { name: 'modes' } | { name: 'stages'; mode: Mode }
   | { name: 'game'; mode: Mode; stage: number; run: number } | { name: 'clear'; result: GameResult }
   | { name: 'stickers' } | { name: 'settings' }
-  | { name: 'minis' } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'bubble'; duo?: boolean; mode: Mode; run: number } | { name: 'homerun'; mode: Mode; run: number } | { name: 'rhythm'; mode: Mode; run: number; song: string } | { name: 'songs'; mode: Mode } | { name: 'miniResult'; result: MiniRes }
+  | { name: 'minis' } | { name:'flight'|'reef'; mode:Mode; run:number } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'bubble'; duo?: boolean; mode: Mode; run: number } | { name: 'homerun'; mode: Mode; run: number } | { name: 'rhythm'; mode: Mode; run: number; song: string } | { name: 'songs'; mode: Mode } | { name: 'miniResult'; result: MiniRes }
 
 interface Store {
   aligned:{current:boolean}
@@ -69,6 +70,7 @@ export function App() {
           {screen.name === 'mole' && <MoleGame mode={screen.mode} />}
           {screen.name === 'slash' && <SlashGame mode={screen.mode} />}
           {screen.name === 'keeper' && <KeeperGame mode={screen.mode} />}
+          {(screen.name==='flight'||screen.name==='reef') && <VoyageGame id={screen.name} mode={screen.mode}/>}
           {screen.name === 'bubble' && <BubbleGame duo={screen.duo} mode={screen.mode} />}
           {screen.name === 'homerun' && <HomeRunGame mode={screen.mode} />}
           {screen.name === 'rhythm' && <RhythmGame mode={screen.mode} song={screen.song} />}

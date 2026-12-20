@@ -52,3 +52,22 @@ const smooth = new Smoother()
 smooth.push([{x:.1,y:.5,visibility:.05}])
 assert.equal(smooth.push([{x:.9,y:.6,visibility:.95}])![0].x,.9)
 console.log('Recovered joint position check passed')
+import { destination, steer, collected, rounds } from '../src/lib/voyage'
+import type {Frame} from '../src/lib/useCameraPose'
+const points=Array.from({length:33},()=>({x:200,y:200,v:1}))
+points[11].x=150
+points[12].x=250
+const camera:Frame={cw:400,ch:700,body:{cx:200,cy:200,S:100,noseY:130},pts:points,hands:[],now:0}
+assert.equal(steer(camera,true),null)
+for(let i=0;i<rounds;i++){
+  const star=destination(i,false)
+  const pearl=destination(i,true)
+  points[12].y=200+(star.x-.5)*80
+  assert.ok(collected(steer(camera,false)!,star,400,700))
+  camera.hands=[{id:'R',x:400*pearl.x,y:700*pearl.y}]
+  assert.ok(collected(steer(camera,true)!,pearl,400,700))
+  assert.ok(!collected({x:0,y:0},star,400,700))
+}
+points[11].v=.1
+assert.equal(steer(camera,false),null)
+console.log('Flight and reef controls, targets and misses passed')

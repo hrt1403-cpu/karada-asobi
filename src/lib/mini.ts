@@ -3,7 +3,7 @@ import type { Mode } from '../data/stages'
 import type { Word } from '../data/words'
 import type { SaveData } from './storage'
 
-export type MiniId = 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
+export type MiniId = 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
 
 export interface MiniResult {
   team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
@@ -11,6 +11,8 @@ export interface MiniResult {
 }
 
 export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: string; sticker: string }> = {
+  flight: {title:'そらの ほしあつめ',sub:'からだを かたむけて ほしの わを くぐろう！',color:'#295bd3',sticker:'flight'},
+  reef: {title:'さんごの たからさがし',sub:'てで せんすいていを うごかして しんじゅを あつめよう！',color:'#007c85',sticker:'reef'},
   mole: { title: 'ことば もぐらタッチ', sub: 'いわれた もぐらを タッチ！ いろ・かず・かたち', color: '#22A06B', sticker: 'mole' },
   keeper: { title: 'シュート キーパー', sub: '60びょうで つぎつぎ とんでくる シュートを てで とめよう！', color: '#1F8A4C', sticker: 'ball' },
   rhythm: { title: 'リズム スター', sub: 'おんがくに あわせて とんでくる ほしを キャッチ！', color: '#7C3AED', sticker: 'note' },

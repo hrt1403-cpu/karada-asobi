@@ -1,3 +1,4 @@
+import { StickerIcon } from '../components/StickerIcon'
 import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { useStore } from '../App'
@@ -9,6 +10,10 @@ import { MINI_INFO, type MiniId } from '../lib/mini'
 const LANGS: [Mode, string][] = [['en', 'English'], ['ja', 'にほんご'], ['mix', 'ミックス']]
 
 function Art({ id }: { id: MiniId }) {
+  if(id==='flight'||id==='reef')return <div className="relative grid h-24 w-24 place-items-center overflow-hidden rounded-3xl" style={{background:id==='flight'?'linear-gradient(#3678f0,#aceaff,#fff3c9)':'linear-gradient(#49efd3,#088bc0,#193475)'}}>
+    <span className="absolute left-2 top-1 font-black text-white">✦</span>
+    <StickerIcon id={id} size={82}/>
+  </div>
   if (id === 'mole') return (
     <div className="relative h-[92px] w-[92px]">
       <div className="absolute left-1/2 top-0 grid h-12 w-12 -translate-x-1/2 place-items-center rounded-full border-4 border-ink bg-white"><span className="h-8 w-8 rounded-full bg-[#F23B3B]" /></div>
