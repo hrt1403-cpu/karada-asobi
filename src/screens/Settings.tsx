@@ -4,7 +4,7 @@ import { BigButton, Icon, IconButton, Modal } from '../components/ui'
 import { ACTIONS, ALL_ACTIONS, type Lang } from '../data/actions'
 import { MODES } from '../data/stages'
 import { sfx, setVolume } from '../lib/sfx'
-import { onVoices, speak, speechSupported, voicesFor } from '../lib/speech'
+import { onVoices, speak, stopSpeech, speechSupported, voicesFor } from '../lib/speech'
 import { emptySave, type Settings as S } from '../lib/storage'
 
 export function Settings() {
@@ -13,8 +13,9 @@ export function Settings() {
   const [, setV] = useState(0)
   const [reset, setReset] = useState(false)
   useEffect(() => onVoices(() => setV(x => x + 1)), [])
+  useEffect(() => () => stopSpeech(), [])
   const set = <K extends keyof S>(k: K, v: S[K]) => update(d => ({ ...d, settings: { ...d.settings, [k]: v } }))
-  const test = (lang: Lang) => speak(lang === 'en' ? 'Touch your head!' : '頭を触って！', { lang, volume: s.volume, rate: s.rate, enabled: true, voiceURI: lang === 'en' ? s.enVoice : s.jaVoice })
+  const test = (lang: Lang) => speak(lang === 'en' ? 'Touch your head!' : 'レッドは あか。あかい かんばんは どこかな？', { lang, volume: s.volume, rate: s.rate, enabled: true, voiceURI: lang === 'en' ? s.enVoice : s.jaVoice })
 
   const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 py-3 last:border-0">
@@ -35,10 +36,10 @@ export function Settings() {
     return (
       <>
         <select value={s[key]} onChange={e => set(key, e.target.value)} className="min-h-[44px] max-w-[190px] rounded-xl border-2 border-ink/10 bg-white px-2 text-base font-bold">
-          <option value="">自動</option>
+          <option value="">{lang==='ja'?'アプリの声（おすすめ）':'自動'}</option>
           {list.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
         </select>
-        <button onClick={() => void test(lang)} className="grid h-11 w-11 place-items-center rounded-xl bg-sky text-white" aria-label="試聴">{Icon.speaker(22)}</button>
+        <button onClick={() => void test(lang)} className="grid h-11 w-11 place-items-center rounded-xl bg-sky text-white" aria-label={lang==='ja'?'日本語を試聴':'英語を試聴'}>{Icon.speaker(22)}</button>
       </>
     )
   }
@@ -65,8 +66,8 @@ export function Settings() {
           </Row>
           <Row label="英語の声">{voiceSel('en')}</Row>
           <Row label="日本語の声">{voiceSel('ja')}</Row>
-          {!speechSupported() && <p className="text-sm font-bold text-tomato">このブラウザは音声読み上げに対応していません。文字とイラストで遊べます。</p>}
-          {speechSupported() && voicesFor('en').length + voicesFor('ja').length === 0 && <p className="text-sm font-bold text-ink/60">音声一覧を読み込み中、または端末に音声がありません。自動のままで再生を試します。</p>}
+          {!speechSupported() && <p className="text-sm font-bold text-tomato">英語の読み上げには端末の音声が必要です。</p>}
+          {speechSupported() && voicesFor('en').length + voicesFor('ja').length === 0 && <p className="text-sm font-bold text-ink/60">端末の音声が見つからなくても、日本語はアプリの声で再生できます。</p>}
         </section>
 
         <section className="mt-4 rounded-[26px] bg-white p-4">

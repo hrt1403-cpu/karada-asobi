@@ -21,7 +21,7 @@
 ## 2. 技術
 
 React 18 + TypeScript + Vite 6 + Tailwind 3 + Framer Motion + `@mediapipe/tasks-vision` 1.4.0（PoseLandmarker lite・HandLandmarker） + three.js。
-音声の読み上げは Web Speech API、音楽と効果音は WebAudio でその場で合成しています（音声ファイルはありません）。
+日本語の標準音声は Kokoro-82M（jf_alpha）と Misaki を使って事前生成した MP3 です。`src/data/narration.ts` の台詞に対応する `public/voice/ja/` のファイルを再生します。音声モデルは配布していません。英語、端末の声を指定した場合、音声がない場合には Web Speech API を使用します。音楽と効果音は WebAudio で合成します。
 保存は localStorage だけです。
 
 ```bash
