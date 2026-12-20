@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type ReactNode, type RefObject } from 'react'
 import { Mascot, type Mood } from './Mascot'
 import { BigButton, Icon, IconButton, Modal, tapFx } from './ui'
-import { CameraError, CameraIntro } from '../screens/Game'
+import {Lesson} from '../components/Lesson'
+import { CameraError } from '../components/CameraScreens'
 import type { CamPhase } from '../lib/useCameraPose'
 import type { CamError } from '../lib/vision'
 import type { Lang } from '../data/actions'
@@ -19,6 +20,7 @@ export function WordPic({ w, size = 44 }: { w: Word; size?: number }) {
 }
 
 export interface ShellProps {
+  id: "flight"|"reef"
   title: string
   done: number
   total: number
@@ -93,7 +95,7 @@ export function MiniShell(p: ShellProps) {
         {p.waiting && cam.phase === 'ready' && (
           <Align hint={cam.align.hint} skip={()=>{cam.align.skip(); p.onBegin()}}/>
         )}
-        {cam.phase === 'intro' && <CameraIntro title={p.title} onStart={() => { tapFx(); cam.start() }} />}
+        {cam.phase === 'intro' && <Lesson id={p.id} title={p.title} onStart={() => { tapFx(); cam.start() }} />}
         {cam.phase === 'loading' && (
           <div className="absolute inset-0 grid place-items-center bg-[#2C3B73]/90 p-6 text-center">
             <div>

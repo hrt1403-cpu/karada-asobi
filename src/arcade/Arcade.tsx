@@ -9,7 +9,8 @@ import { speak, stopSpeech } from '../lib/speech'
 import { sfx } from '../lib/sfx'
 import { fitCanvas, drawParticles, drawFloaters } from '../lib/fx'
 import { Align } from '../components/Align'
-import { CameraError, CameraIntro } from '../screens/Game'
+import { Lesson } from '../components/Lesson'
+import { CameraError } from '../components/CameraScreens'
 import { Icon, Modal, tapFx } from '../components/ui'
 import { panorama, parks, type Park } from './scenery'
 import { Theatre } from './toys'
@@ -251,7 +252,8 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
         <canvas ref={gl} />
         <canvas ref={fx} />
         {cam.phase === 'intro' && (
-          <CameraIntro
+          <Lesson
+            id={duo ? 'pair' : id}
             title={title}
             onStart={() => {
               tapFx()

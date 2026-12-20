@@ -154,7 +154,7 @@ export function VoyageGame({mode,id}:{mode:Mode;id:Voyage}){
     return ()=>{cancelAnimationFrame(raf);clearTimeout(finishTimer);scene.dispose();stopSpeech()}
   },[id,world])
   if(broken)return <button className="m-6 rounded-2xl bg-white p-6 font-bold" onClick={exit}>3Dが ひらけないよ。もどる</button>
-  return <MiniShell title={MINI_INFO[id].title} score={ui.score} done={ui.index} total={rounds} prompt={null}
+  return <MiniShell id={id} title={MINI_INFO[id].title} score={ui.score} done={ui.index} total={rounds} prompt={null}
     mood={ui.combo?'happy':'idle'} bubble={ui.combo>=2?ui.combo+'れんぞく！':''} bounce={ui.score}
     canvasRef={canvasRef} glRef={glRef} cam={cam} mirror={settings.facing==='user'} gameView={world} waiting={ui.waiting}
     hideListen onListen={()=>{}} onBegin={begin} onExit={exit}>

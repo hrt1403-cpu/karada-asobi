@@ -1,66 +1,181 @@
-import { StickerIcon } from '../components/StickerIcon'
-import { motion } from 'framer-motion'
 import { useState } from 'react'
 import { useStore } from '../App'
-import { Icon, IconButton, tapFx } from '../components/ui'
-import type { Mode } from '../data/stages'
+import { ParentGate } from '../components/ParentGate'
+import { FruitShow } from '../components/FruitShow'
+import { StickerIcon } from '../components/StickerIcon'
+import { Icon, tapFx } from '../components/ui'
 import { panorama } from '../arcade/scenery'
 import { MINI_INFO, type MiniId } from '../lib/mini'
+import type { Mode } from '../data/stages'
+import './hub.css'
 
-const LANGS: [Mode, string][] = [['en', 'English'], ['ja', 'にほんご'], ['mix', 'ミックス']]
-
-const badges = {kick:'kick',ski:'ski',picnic:'picnic',pop:'pop',mole:'mole', keeper:'ball', homerun:'bat', bubble:'bubble', rhythm:'note', slash:'watermelon', flight:'flight', reef:'reef'}
-
-export function MiniSelect() {
-  const { go, save } = useStore()
-  const [mode, setMode] = useState<Mode>('en')
+const groups: Record<string, MiniId[]> = {
+  すべて: [
+    'flight',
+    'kick',
+    'pop',
+    'reef',
+    'rhythm',
+    'ski',
+    'mole',
+    'picnic',
+    'homerun',
+    'bubble',
+    'keeper',
+    'slash',
+  ],
+  スポーツ: ['kick', 'ski', 'homerun', 'keeper'],
+  かんたん: ['pop', 'bubble', 'picnic', 'mole'],
+  ぼうけん: ['flight', 'reef', 'slash', 'rhythm'],
+  ふたり: ['bubble'],
+}
+const languages: [Mode, string][] = [
+  ['en', 'English'],
+  ['ja', 'にほんご'],
+  ['mix', 'ミックス'],
+]
+const covers = Object.fromEntries(
+  groups['すべて'].map((id) => [
+    id,
+    id === 'flight'
+      ? 'radial-gradient(ellipse at 25% 100%,#fff 0 25%,transparent 26%),linear-gradient(#3075ed,#70e6ff)'
+      : id === 'reef'
+        ? 'radial-gradient(circle at 30% 0,#53ffe1,#0077b9 65%,#293990)'
+        : panorama(id) + ' center/cover',
+  ]),
+)
+export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
+  const { go, save, remote, setRemote } = useStore()
+  const [gate, setGate] = useState(false)
+  const [group, choose] = useState('すべて')
+  const pair = group === 'ふたり'
+  function play(id: MiniId) {
+    tapFx()
+    if (id === 'rhythm') go({ name: 'songs', mode })
+    else if (id === 'bubble') go({ name: id, mode, run: Date.now(), duo: pair })
+    else go({ name: id, mode, run: Date.now() })
+  }
   return (
-    <div className="safe min-h-[100dvh] bg-gradient-to-br from-indigo-900 via-[#112957] to-[#08122e]">
-      <div className="mx-auto max-w-4xl">
-        <header className="flex items-center gap-3 text-white">
-          <IconButton label="もどる" onClick={() => go({ name: 'home' })}><span className="text-ink">{Icon.back()}</span></IconButton>
-          <div>
-            <h1 className="text-[30px] font-black leading-none">ミニゲーム</h1>
-            <div className="jp mt-1 font-bold opacity-90">からだを うごかして ことばを あつめよう</div>
+    <main className="nightPark safe hub">
+      <div className="lobby">
+        <header>
+          <h1>
+            <svg viewBox="0 0 64 64" width="52" aria-hidden>
+              <path
+                d="M7 46 Q3 22 15 15Q23 10 31 15Q41 10 49 15Q58 18 59 48Q54 60 41 45H23Q10 60 7 46"
+                fill="#ffce36"
+                stroke="#fff"
+                strokeWidth="4"
+              />
+              <path d="M15 30H29M22 23V37" stroke="#302978" strokeWidth="5" strokeLinecap="round" />
+              <circle cx="41" cy="33" r="4" fill="#fc4d78" />
+              <circle cx="49" cy="25" r="4" fill="#276af2" />
+            </svg>
+            <span>
+              ミニゲーム<b>パーク</b>
+            </span>
+          </h1>
+          <div className="wallet">
+            {Icon.star(24)} {save.points}
           </div>
+          <button
+            data-touch
+            aria-label="カメラで えらぶ"
+            aria-pressed={remote}
+            onClick={() => {
+              tapFx()
+              setRemote(!remote)
+            }}
+          >
+            <svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="6" width="20" height="15" rx="4" />
+              <circle cx="12" cy="13.5" r="4" />
+              <path d="M7 6L9 3H15L17 6" />
+            </svg>
+            <span>てで えらぶ</span>
+          </button>
+          <button aria-label="シールちょう" onClick={() => go({ name: 'stickers' })}>
+            {Icon.book(23)}
+            <span>シールちょう</span>
+          </button>
+          <button aria-label="おうちのひと せってい" onClick={() => setGate(true)}>
+            {Icon.gear(24)}
+          </button>
         </header>
-
-        <div className="mt-5 rounded-[26px] bg-white/15 p-2">
-          <div className="px-2 pb-1 text-sm font-black text-white">ことば</div>
-          <div className="grid grid-cols-3 gap-2">
-            {LANGS.map(([m, l]) => (
-              <button key={m} onClick={() => { tapFx(); setMode(m) }} aria-pressed={mode === m}
-                className={`min-h-[52px] rounded-2xl text-lg font-black ${mode === m ? 'bg-white text-ink shadow-popsm' : 'text-white'}`}>{l}</button>
+        <section className="showcase">
+          <button className="feature" onClick={() => play('slash')}>
+            <FruitShow />
+            <span className="featureCopy">
+              <em>★ おすすめ</em>
+              <strong>ことば スラッシュ</strong>
+              <small>くだものを きって コンボを きめよう！</small>
+              <b>{Icon.play(23)} あそぶ</b>
+            </span>
+          </button>
+        </section>
+        <div className="picker">
+          <div className="categories">
+            {Object.keys(groups).map((k) => (
+              <button
+                key={k}
+                aria-pressed={group === k}
+                onClick={() => {
+                  tapFx()
+                  choose(k)
+                }}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+          <div className="langs" aria-label="ことば">
+            {languages.map(([m, l]) => (
+              <button
+                key={m}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  tapFx()
+                  setMode(m)
+                }}
+              >
+                {l}
+              </button>
             ))}
           </div>
         </div>
-
-        <button onClick={()=>{tapFx();go({name:'bubble',mode,run:Date.now(),duo:true})}} className="btn3d mt-4 w-full rounded-3xl bg-gradient-to-r from-violet-600 to-blue-600 px-3 py-4 text-xl font-black text-white">
-          🫧 ふたりで あわ わり
-          <span className="block text-sm text-yellow-200">よこむきで なかよく チャレンジ！</span>
-        </button>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {(Object.keys(MINI_INFO) as MiniId[]).map((id, i) => {
+        <section className="shelf" aria-label="ゲームいちらん">
+          {groups[group].map((id) => {
             const info = MINI_INFO[id]
             return (
-              <motion.button key={id} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.04 }}
-                onClick={() => { tapFx(); go(id === 'rhythm' ? { name: 'songs', mode } : { name: id, mode, run: Date.now() }) }}
-                className="btn3d relative isolate flex min-h-[164px] items-end overflow-hidden rounded-[28px] border-2 border-white/40 p-4 text-left text-white"
-                style={{background: id==='flight'?'linear-gradient(#4caeff,#ffe2bb)':id==='reef'?'linear-gradient(#49efd3,#193475)':panorama(id)+' center / cover'}}>
-                <span className="absolute inset-0 -z-10 bg-gradient-to-t from-[#081031] via-[#08103188] to-transparent"/>
-                <span className="absolute right-3 top-2 -z-10 rotate-12 drop-shadow-lg"><StickerIcon id={badges[id]} size={86}/></span>
-                <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-indigo-950/80 px-3 py-1 text-sm font-black text-yellow-200">{Icon.star(18)} ベスト {save.miniBest?.[id] ?? 0}</span>
-                <div className="font-black drop-shadow-md">
-                  {i<4&&<span className="rounded-full bg-yellow-200 px-2 py-0.5 text-xs text-indigo-950">{i<2?'スポーツ':'かんたん'} ・ {id==='kick'?'ひざ':id==='pop'?'て':'からだ'}</span>}
-                  <div className="text-[23px] leading-tight">{info.title}</div>
-                  <div className="jp mt-1 text-[15px]">{info.sub}</div>
-                </div>
-              </motion.button>
+              <button key={id} onClick={() => play(id)}>
+                <span className="poster" style={{ background: covers[id] }}>
+                  <span className="best">
+                    {Icon.star(16)} {save.miniBest?.[id] ?? 0}
+                  </span>
+                  <span className="toy">
+                    <StickerIcon id={info.sticker} size={128} />
+                  </span>
+                  <span className="sparkles">✦</span>
+                </span>
+                <span className="caption">
+                  <strong>{pair ? 'ふたりで あわ わり' : info.title}</strong>
+                  {Icon.play(20)}
+                </span>
+              </button>
             )
           })}
-        </div>
-        <p className="mt-5 text-center text-sm font-bold text-white/90">スマホを たてかけて、まわりに ものが ないか みてね</p>
+        </section>
+        <footer>カメラの えいぞうは おくらないよ。ほぞんも しないよ。</footer>
       </div>
-    </div>
+      {gate && (
+        <ParentGate
+          onPass={() => {
+            setGate(false)
+            go({ name: 'settings' })
+          }}
+          onClose={() => setGate(false)}
+        />
+      )}
+    </main>
   )
 }

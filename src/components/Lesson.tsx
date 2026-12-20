@@ -1,17 +1,13 @@
-import { ACTIONS } from '../data/actions'
-import { Mascot } from './Mascot'
-import { Confetti } from './Confetti'
 import { PlayDemo } from '../arcade/PlayDemo'
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { BodyFigure } from './BodyFigure'
-import { ActionTarget } from './ActionTarget'
-import { MINI_INFO, type MiniId } from '../lib/mini'
+import { type MiniId } from '../lib/mini'
 import { useStore } from '../App'
 import { speak, stopSpeech } from '../lib/speech'
 import type { Lang } from '../data/actions'
 
-type Clip = MiniId | 'body' | 'pair'
+type Clip = MiniId | 'pair'
 const script: Record<Clip, string[]> = {
   kick: ['ゴールを ねらおう！', 'ひざが みえる ところに たとう', 'かたひざを すこし あげて シュート！'],
   ski: [
@@ -30,11 +26,6 @@ const script: Record<Clip, string[]> = {
     'うみの なかで しんじゅを さがそう！',
     'かたてを うごかすと せんすいていも うごくよ',
     'ピンクの しんじゅに タッチ！',
-  ],
-  body: [
-    'ことばを きいて まねっこしよう！',
-    'ノーズは はなだよ。はなを さわってね',
-    'そのまま すこし まつと せいかい！',
   ],
   mole: [
     'ことばを きいて もぐらを さがそう！',
@@ -64,14 +55,11 @@ const script: Record<Clip, string[]> = {
 }
 
 // Timed, locally rendered tutorial. The flight and reef clips use the live 3D stage.
-export function Lesson({ title, onStart }: { title: string; onStart: () => void }) {
+export function Lesson({ id, title, onStart }: { id: Clip; title: string; onStart: () => void }) {
   const {
     save: { settings: s },
     remote,
   } = useStore()
-  const id: Clip = title.includes('ふたり')
-    ? 'pair'
-    : ((Object.keys(MINI_INFO) as MiniId[]).find((k) => title.startsWith(MINI_INFO[k].title)) ?? 'body')
   const [step, setStep] = useState(0),
     [run, setRun] = useState(0)
   const start = useRef(onStart)
@@ -111,12 +99,12 @@ export function Lesson({ title, onStart }: { title: string; onStart: () => void 
     <div
       className={
         'absolute inset-0 flex flex-col items-center justify-between overflow-y-auto p-3 text-center text-white ' +
-        (voyage && text ? '' : 'bg-gradient-to-b from-[#2e4198] to-[#132154]')
+        (voyage && text ? '' : 'nightPark lessonStage')
       }
     >
       {text ? (
         <div className="relative flex w-full flex-1 flex-col items-center justify-between">
-          <div className="w-full max-w-lg rounded-2xl bg-indigo-950/85 px-4 py-2">
+          <div className="w-full max-w-lg rounded-2xl bg-[#4746aa] border-2 border-white/20 px-4 py-2">
             <div className="flex items-center justify-between text-sm font-black text-yellow-200">
               <span>
                 ▶ おてほん　{step + 1} / {script[id].length}
@@ -162,8 +150,6 @@ export function Lesson({ title, onStart }: { title: string; onStart: () => void 
                 />
               </motion.div>
             </div>
-          ) : id === 'body' ? (
-            <BodyDemo step={step} />
           ) : (
             <PlayDemo key={run} id={id === 'pair' ? 'bubble' : id} pair={id === 'pair'} step={step} />
           )}
@@ -171,7 +157,7 @@ export function Lesson({ title, onStart }: { title: string; onStart: () => void 
         </div>
       ) : (
         <div className="my-auto max-w-md py-2">
-          <h2 className="text-2xl font-black">{title || 'からだあそび'}</h2>
+          <h2 className="text-2xl font-black">{title || 'ミニゲーム'}</h2>
           <p className="my-4 text-xl font-bold">
             まわりに ものが ないか みてね。
             <br />
@@ -182,13 +168,16 @@ export function Lesson({ title, onStart }: { title: string; onStart: () => void 
           </button>
         </div>
       )}
-      <div className="relative w-full max-w-lg rounded-2xl bg-indigo-950/90 p-2">
+      <div className="relative w-full max-w-lg rounded-2xl bg-[#272966] border-2 border-white/20 p-2">
         <p className="text-sm font-bold">
           えいぞうは おくらないよ。ほぞんも しないよ。
           <br />
           きょかは おうちの ひとと してね。
         </p>
-        <button className="btn3d mt-2 w-full rounded-2xl bg-tomato py-3 text-xl font-black" onClick={onStart}>
+        <button
+          className="btn3d mt-2 w-full rounded-2xl bg-yellow-300 text-indigo-950 py-3 text-xl font-black"
+          onClick={onStart}
+        >
           カメラを つける
         </button>
       </div>
@@ -215,46 +204,5 @@ export function Replay({ en, ja, lang }: { en: string; ja: string; lang: Lang })
       {s.voice ? '🔊 ' : ''}
       {en} ・ {ja}
     </button>
-  )
-}
-
-function BodyDemo({ step }: { step: number }) {
-  const [progress, setProgress] = useState(0)
-  const action = ACTIONS.nose
-  useEffect(() => {
-    if (step !== 2) return
-    const start = performance.now()
-    let raf = 0
-    function advance(now: number) {
-      const p = Math.min(1, (now - start) / (action.hold * 1000))
-      setProgress(p)
-      if (p < 1) raf = requestAnimationFrame(advance)
-    }
-    raf = requestAnimationFrame(advance)
-    return () => cancelAnimationFrame(raf)
-  }, [step, action])
-  const success = progress === 1
-  return (
-    <div className="relative my-3 flex w-full max-w-md flex-1 flex-col items-center justify-evenly gap-4 overflow-hidden rounded-3xl bg-[#101736] p-3">
-      <div className="rounded-[26px] bg-white px-4 py-3 text-2xl font-black text-ink shadow-pop">
-        {action.en.toUpperCase()}
-      </div>
-      <div className="flex w-full items-center justify-around">
-        <Mascot mood={success ? 'cheer' : 'think'} size={90} />
-        <ActionTarget action={step ? 'nose' : 'idle'} progress={progress} />
-      </div>
-      {success && (
-        <>
-          <Confetti />
-          <motion.div
-            initial={{ scale: 0.3 }}
-            animate={{ scale: 1 }}
-            className="rounded-[30px] bg-sun px-7 py-3 text-2xl font-black text-ink shadow-pop"
-          >
-            {action.enWord} = {action.jaWord}
-          </motion.div>
-        </>
-      )}
-    </div>
   )
 }
