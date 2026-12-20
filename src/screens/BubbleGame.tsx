@@ -1,3 +1,4 @@
+import { Impact } from '../lib/impact'
 // あわ わり — 60-second bubble popping. Iridescent 3D bubbles float up; touch them to pop (no swing
 // needed — easy for the smallest players). Colour missions teach colour words ("Pop the BLUE bubbles!",
 // ×3 points). Gold bubble 50, big bubble bursts into little ones, rainbow bubble = bubble-storm FEVER (×2).
@@ -49,6 +50,7 @@ export function BubbleGame({ mode }: { mode: Mode }) {
   const say = useCallback((text: string, l: Lang) => speak(text, { lang: l, volume: s.volume, rate: s.rate, enabled: s.voice, voiceURI: l === 'en' ? s.enVoice : s.jaVoice }), [s])
   const langOf = (): Lang => (mode === 'mix' ? (Math.random() < 0.5 ? 'en' : 'ja') : mode)
 
+  const impact = useRef(new Impact('prism'))
   const cam = useCameraPose(s.facing, f => { S.current.frame = f; S.current.cursors.update(f.hands, f.now) }, s.view !== 'camera' ? 96 : 0)
 
   const finish = useCallback(() => {
@@ -95,7 +97,7 @@ export function BubbleGame({ mode }: { mode: Mode }) {
     const basePts = b.kind === 'gold' ? 50 : b.kind === 'rainbow' ? 100 : b.kind === 'big' ? 20 : b.kind === 'small' ? 5 : 10
     st.combo = now - st.comboAt < 900 ? st.combo + 1 : 1; st.comboAt = now
     const pts = basePts * (missionHit ? 3 : 1) * (fever ? 2 : 1) + (st.combo >= 5 ? 5 : 0)
-    st.score += pts; st.popped++
+    impact.current.hit(b.x,b.y); st.score += pts; st.popped++
     const col = b.kind === 'gold' ? '#FFD23C' : b.kind === 'rainbow' ? `hsl(${(now / 4) % 360},90%,60%)` : b.color?.color ?? '#9fd8ff'
     st.rings.push({ x: b.x, y: b.y, r: b.r, t: now, c: col })
     for (let i = 0; i < 14; i++) { const a = rnd(0, Math.PI * 2), sp = rnd(120, 360); st.parts.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: 0, max: rnd(0.3, 0.6), color: i % 3 ? '#ffffff' : col, size: rnd(3, 6), star: false }) }
@@ -238,6 +240,7 @@ export function BubbleGame({ mode }: { mode: Mode }) {
         g.beginPath(); g.moveTo(h.x, h.y + 16); g.lineTo(h.x, h.y + 46); g.stroke()
         g.fillStyle = 'rgba(160,220,255,.25)'; g.beginPath(); g.arc(h.x, h.y, 14, 0, Math.PI * 2); g.fill()
       }
+      impact.current.draw(g,now)
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
     }

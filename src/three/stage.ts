@@ -41,6 +41,9 @@ export class Stage3D {
     const sun = new THREE.DirectionalLight(0xfff1dc, 2.4)
     sun.position.set(-0.5, 1, 0.9)
     this.play.add(sun)
+    const rim = new THREE.DirectionalLight(kind==='concert'?0xff86e5:0x99ddff,1.15)
+    rim.position.set(1,.45,-1)
+    this.play.add(rim)
     this.play.add(this.layer)
     this.layer.matrixAutoUpdate = false
   }

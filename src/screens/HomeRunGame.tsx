@@ -201,7 +201,7 @@ export function HomeRunGame({ mode }: { mode: Mode }) {
           st.step = 'hit'; st.stepAt = now
           st.flight = { start: pos.clone(), side: clamp((dtA - 0.03) * 4, -0.8, 0.8) * (s.facing === 'user' ? 1 : -1) + rnd(-0.1, 0.1), dist, height: dist < 45 ? 2 : dist * 0.33, t0: now, dur: 1.3 + dist / 100 * 1.4, hr, trail: [], landed: false }
           st.hits++
-          st.flash = now; st.shake = now
+          sfx.drive(); st.flash = now; st.shake = now
           sfx.crack()
           burst(st.parts, ballScreen.x, ballScreen.y, ['#ffffff', '#FFE14D', '#FF9F1C'], 26, 620)
           st.floats.push({ x: ballScreen.x, y: ballScreen.y - 40, text: 'カキーン！', born: now, color: '#E23B3B', size: 44 })
@@ -344,7 +344,8 @@ export function HomeRunGame({ mode }: { mode: Mode }) {
       drawFloaters(g, st.floats, now)
       // camera shake on contact
       const sh = now - st.shake < 220 ? (1 - (now - st.shake) / 220) * 10 : 0
-      const tr = sh ? `translate(${rnd(-sh, sh)}px,${rnd(-sh, sh)}px)` : ''
+      const follow = st.step==='hit' && ballScreen ? Math.sin(Math.PI*clamp((now-st.stepAt)/1800))*.16 : 0
+      const tr = follow && ballScreen ? 'translate('+((cw/2-ballScreen.x)*follow)+'px,'+((ch/2-ballScreen.y)*follow)+'px) scale('+(1+follow)+')' : sh ? `translate(${rnd(-sh, sh)}px,${rnd(-sh, sh)}px)` : ''
       if (c.style.transform !== tr) c.style.transform = tr
       if (glRef.current && glRef.current.style.transform !== tr) glRef.current.style.transform = tr
     }

@@ -1,3 +1,4 @@
+import { Impact } from '../lib/impact'
 // ことば スラッシュ — 60-second score attack. Fruit flies in from the bottom, the sides and the sky; every
 // fruit cut scores. Small fruit is worth more, the gold apple 50, and the rainbow star 100 + FEVER
 // (fruit rain, double points). Cutting several fruits in one swing gives a bonus. Each cut fruit shows and
@@ -60,6 +61,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
   const say = useCallback((text: string, lang: Lang) => speak(text, { lang, volume: s.volume, rate: s.rate, enabled: s.voice, voiceURI: lang === 'en' ? s.enVoice : s.jaVoice }), [s])
   const langOf = (): Lang => (mode === 'mix' ? (Math.random() < 0.5 ? 'en' : 'ja') : mode)
 
+  const impact = useRef(new Impact('juice'))
   const cam = useCameraPose(s.facing, f => {
     S.current.frame = f
     S.current.cursors.update(f.hands, f.now)
@@ -147,7 +149,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
     const n = sw && now - sw.t < 350 ? sw.n + 1 : 1
     st.swing.set(hand, { t: now, n })
     const bonus = n >= 2 ? 10 * (n - 1) : 0
-    st.score += pts + bonus; st.cut++
+    impact.current.hit(f.x,f.y); st.score += pts + bonus; st.cut++
     st.floats.push({ x: f.x, y: f.y - f.r, text: `+${pts}`, born: now, color: special ? '#FFB300' : '#FF5E4D', size: special ? 40 : 30 })
     st.floats.push({ x: f.x, y: f.y + f.r * 0.3, text: wordLabel(f.w, f.lang), born: now + 40, color: '#24325F', size: 26 })
     if (bonus) st.floats.push({ x: f.x, y: f.y - f.r * 2.8, text: `${n}こ ぎり！ +${bonus}`, born: now + 80, color: '#8B6CFF', size: 26 })
@@ -312,6 +314,7 @@ export function SlashGame({ mode }: { mode: Mode }) {
           g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke()
         }
       }
+      impact.current.draw(g,now)
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
     }

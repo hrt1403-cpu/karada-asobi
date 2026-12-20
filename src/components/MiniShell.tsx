@@ -70,7 +70,7 @@ export function MiniShell(p: ShellProps) {
             </div>
           )}
         </div>
-        <div className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 font-black text-ink">{Icon.star(20)} <span className="tabular-nums">{p.score}</span></div>
+        <div className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 font-black text-ink">{Icon.star(20)} <motion.span key={p.score} initial={{scale:1.55,color:"#e64d18"}} animate={{scale:1,color:"#24325f"}} className="tabular-nums">{p.score}</motion.span></div>
       </div>
 
       <div ref={cam.boxRef} className="relative flex-1 overflow-hidden rounded-[28px] bg-[#101736]">

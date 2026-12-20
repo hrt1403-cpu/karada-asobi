@@ -441,6 +441,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
             <motion.div key={'ok' + burst} className="absolute inset-0 grid place-items-center"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <Confetti />
+              <div className="absolute top-[18%] rounded-full bg-white px-4 py-2 text-xl font-black text-ink">⭐ コンと ハイタッチ！</div>
               <motion.div className="rounded-[30px] bg-sun px-7 py-4 text-center text-ink shadow-pop"
                 initial={{ scale: 0.3, rotate: -8 }} animate={{ scale: 1, rotate: -2 }} transition={{ type: 'spring', stiffness: 420, damping: 13 }}>
                 <div className="text-[clamp(34px,10vw,60px)] font-black leading-none">{q.lang === 'en' ? act.enWord : act.jaWord}</div>

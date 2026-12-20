@@ -1,3 +1,4 @@
+import { Impact } from '../lib/impact'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../App'
 import { MiniShell } from '../components/MiniShell'
@@ -80,6 +81,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
   if (import.meta.env.DEV) (window as unknown as { __mini: unknown }).__mini = S.current
   const say = useCallback((text: string, lang: Lang) => speak(text, { lang, volume: s.volume, rate: s.rate, enabled: s.voice, voiceURI: lang === 'en' ? s.enVoice : s.jaVoice }), [s])
 
+  const impact = useRef(new Impact('earth'))
   const cam = useCameraPose(s.facing, f => {
     const st = S.current
     st.frame = f
@@ -142,7 +144,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
       const fast = now - st.startAt < 3000
       st.combo++
       const pts = 10 + (fast ? 5 : 0) + (st.combo >= 3 ? 5 : 0)
-      st.score += pts; st.correct++
+      impact.current.hit(m.x,m.y); st.score += pts; st.correct++
       if (!st.learned.some(l => l.word.id === r.target.id && l.lang === r.lang)) st.learned.push({ word: r.target, lang: r.lang })
       burst(st.parts, m.x, m.y, ['#FFC93C', '#FF5E4D', '#22C3A6', '#3D8BFF', '#fff'], 28)
       st.floats.push({ x: m.x, y: m.y - m.r * 1.3, text: `+${pts}`, born: now, color: '#FF5E4D', size: 30 })
@@ -253,6 +255,7 @@ export function MoleGame({ mode }: { mode: Mode }) {
         for (const [id, hm] of st.hammers) if (!seen.has(id)) hm.obj.visible = false
         stage.render()
       }
+      impact.current.draw(g,now)
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
     }

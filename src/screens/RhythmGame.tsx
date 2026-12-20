@@ -1,3 +1,4 @@
+import { Impact } from '../lib/impact'
 // リズム スター — catch glowing stars on the beat of an original song. Stars fly in from the back of the
 // stage to spots around the child and arrive exactly on the beat; a shrinking ring shows the timing.
 // PERFECT / GREAT / GOOD / MISS, combo multiplier, doubles (both hands) in the chorus.
@@ -49,6 +50,7 @@ export function RhythmGame({ mode, song: songId }: { mode: Mode; song: string })
   })
   if (import.meta.env.DEV) (window as unknown as { __mini: unknown }).__mini = S.current // browser-test harness only
 
+  const impact = useRef(new Impact('beam'))
   const cam = useCameraPose(s.facing, f => { S.current.frame = f; S.current.cursors.update(f.hands, f.now) }, s.view !== 'camera' ? 96 : 0)
 
   /** song clock (seconds); falls back to the page clock if audio is unavailable */
@@ -105,7 +107,7 @@ export function RhythmGame({ mode, song: songId }: { mode: Mode; song: string })
     } else {
       st.combo++; st.maxCombo = Math.max(st.maxCombo, st.combo)
       const pts = Math.round(POINTS[j] * (1 + Math.min(st.combo, 20) / 20))
-      st.score += pts
+      impact.current.hit(n.target.x,n.target.y); st.score += pts
       st.floats.push({ x: n.target.x, y: n.target.y - st.r * 1.2, text: style.text, born: now, color: style.color, size: j === 'perfect' ? 34 : 28 })
       burst(st.parts, n.target.x, n.target.y, [css(LANE_COLORS[n.lane]), '#ffffff', '#FFE14D'], j === 'perfect' ? 30 : 18, j === 'perfect' ? 480 : 360)
     }
@@ -198,6 +200,7 @@ export function RhythmGame({ mode, song: songId }: { mode: Mode; song: string })
         g.font = '900 16px "M PLUS Rounded 1c", system-ui'; g.fillStyle = '#fff'; g.fillText('COMBO', cw - 16, 60)
         g.textBaseline = 'alphabetic'
       }
+      impact.current.draw(g,now)
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
     }

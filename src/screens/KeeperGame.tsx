@@ -1,3 +1,4 @@
+import { Impact } from '../lib/impact'
 // シュート キーパー — 60-second score attack as the goalkeeper. Three bear strikers keep shooting; stop the
 // balls with your gloves (your hands). Fire shots are fast (20), the gold ball 50, the rainbow ball 100 +
 // FEVER (rapid shots, double points). Consecutive saves give a bonus. Conceding is never punished.
@@ -52,6 +53,7 @@ export function KeeperGame({ mode }: { mode: Mode }) {
   const say = useCallback((text: string, l: Lang) => speak(text, { lang: l, volume: s.volume, rate: s.rate, enabled: s.voice, voiceURI: l === 'en' ? s.enVoice : s.jaVoice }), [s])
   const sayLang = (): Lang => (mode === 'mix' ? (Math.random() < 0.5 ? 'en' : 'ja') : lang)
 
+  const impact = useRef(new Impact('shield'))
   const cam = useCameraPose(s.facing, f => { S.current.frame = f; S.current.cursors.update(f.hands, f.now) }, s.view !== 'camera' ? 96 : 0)
 
   const finish = useCallback(() => {
@@ -113,7 +115,7 @@ export function KeeperGame({ mode }: { mode: Mode }) {
     st.saves++; st.streak++
     const bonus = st.streak >= 3 ? 5 * Math.min(4, st.streak - 2) : 0
     const pts = POINTS[b.kind] * (fever ? 2 : 1) + bonus
-    st.score += pts
+    impact.current.hit(sx,sy); st.score += pts
     const special = b.kind === 'gold' || b.kind === 'star'
     burst(st.parts, sx, sy, b.kind === 'star' ? ['#ff4d6d', '#ff9f1c', '#ffe14d', '#3ddc84', '#3d8bff', '#9b5cff'] : b.kind === 'gold' ? ['#FFD23C', '#fff'] : ['#22c55e', '#FFC93C', '#fff', '#3D8BFF'], special ? 46 : 28, special ? 560 : 460)
     st.floats.push({ x: sx, y: sy - st.r * 1.3, text: `+${pts}`, born: now, color: special ? '#FFB300' : '#FF5E4D', size: special ? 40 : 32 })
@@ -286,6 +288,7 @@ export function KeeperGame({ mode }: { mode: Mode }) {
         for (const [id, gl] of st.gloves) if (!seen.has(id)) gl.obj.visible = false
         stage.render()
       }
+      impact.current.draw(g,now)
       drawParticles(g, st.parts, dt)
       drawFloaters(g, st.floats, now)
     }
