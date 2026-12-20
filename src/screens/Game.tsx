@@ -257,6 +257,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
       try { poseRef.current = await poseP } catch (e) {
         console.error(e); stream?.getTracks().forEach(t => t.stop()); setCamErr('model'); setPhase('error'); return
       }
+      if (!videoRef.current) { stream?.getTracks().forEach(t=>t.stop()); return }
       streamRef.current = stream
       const v = videoRef.current!
       if (stream) { v.srcObject = stream; await v.play().catch(() => {}) }
@@ -268,6 +269,12 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     }
   }, [mode, say])
 
+  const {remote}=useStore()
+  useEffect(()=>{
+    if (!remote) return
+    const timer=setTimeout(start,30)
+    return ()=>clearTimeout(timer)
+  },[])
   // stop camera when leaving
   useEffect(() => () => {
     stopSpeech()

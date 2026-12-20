@@ -8,7 +8,7 @@ import { MODES } from '../data/stages'
 import { BodyFigure } from '../components/BodyFigure'
 
 export function Home() {
-  const { save, go } = useStore()
+  const { save, go, remote, setRemote } = useStore()
   const [gate, setGate] = useState(false)
   return (
     <div className="safe relative min-h-[100dvh] overflow-hidden bg-sun">
@@ -38,7 +38,7 @@ export function Home() {
           <p className="mt-2 font-extrabold text-ink/80">うごいて おぼえる ことばの ぼうけん</p>
         </div>
 
-        <div className="relative mx-auto mt-2 flex items-end justify-center gap-1">
+        <div className="relative mx-auto mt-9 flex items-end justify-center gap-1">
           <Mascot mood="cheer" size={150} />
           <div className="-ml-4 mb-1 rounded-[26px] bg-white px-3 py-2 shadow-popsm">
             <BodyFigure action="bothHands" size={76} />
@@ -46,6 +46,10 @@ export function Home() {
           <div className="absolute -top-6 left-1/2 whitespace-nowrap rounded-2xl bg-white px-3 py-1 text-base font-black shadow-popsm">Raise both hands!</div>
         </div>
 
+        {!remote && <div className="mt-3 text-center">
+          <button data-touch className="btn3d rounded-full bg-indigo-900 px-6 py-3 text-lg font-black text-white" onClick={()=>{tapFx();setRemote(true)}}>✋ カメラで えらぶ</button>
+          <p className="mt-2 text-sm font-bold">てを かざして まってね ・ えいぞうは おくらないよ</p>
+        </div>}
         <div className="mt-5 flex flex-col items-center gap-4">
           <BigButton label="あそぶ" onClick={() => go({ name: 'modes' })} color="#FF5E4D" className="w-full max-w-sm text-[34px] py-5 flex items-center justify-center gap-3">
             {Icon.play(34)} あそぶ

@@ -17,7 +17,7 @@ const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mo
  * topInset: in game view the camera frame is fitted into the area BELOW the question card.
  * (In camera view the overlay must match the full-screen video.)
  */
-export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0) {
+export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false) {
   const align = useAlign()
   const videoRef = useRef<HTMLVideoElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -37,6 +37,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       let stream: MediaStream | null
       try { stream = await camP } catch (e) { setErr((e as { kind?: CamError }).kind ?? camErrorKind(e)); setPhase('error'); return }
       try { poseRef.current = await poseP } catch { stream?.getTracks().forEach(t => t.stop()); setErr('model'); setPhase('error'); return }
+      if (!videoRef.current) { stream?.getTracks().forEach(t=>t.stop()); return }
       streamRef.current = stream
       const v = videoRef.current!
       if (stream) { v.srcObject = stream; await v.play().catch(() => {}) }
@@ -92,6 +93,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       }
       // test harness: screen-space hands injected directly
       const mh = MOCK ? (window as unknown as { __mockHands?: ScreenHand[] }).__mockHands : undefined
+      if (mh && menu && !align.done) align.skip()
       if (!mh && !align.check(lm, mirror, vw/vh, now)) hands.length = 0
       cb.current({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch, pts })
     }

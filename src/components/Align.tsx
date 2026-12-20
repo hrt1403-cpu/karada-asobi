@@ -6,6 +6,7 @@ import { BodyFigure } from './BodyFigure'
 
 export function useAlign() {
   const [hint,setHint] = useState('まんなかに たってね')
+  const [ready,setReady] = useState(false)
   const since = useRef(0), done = useRef(false)
   function check(p: LM[]|undefined, mirror:boolean, aspect:number, now:number) {
     if (done.current) return true
@@ -16,9 +17,10 @@ export function useAlign() {
       since.current ||= now
       done.current = now-since.current >= 750
     }
+    if (done.current) setReady(true)
     return done.current
   }
-  return {hint,check,skip:()=>{done.current=true}}
+  return {hint,check,done:ready,skip:()=>{done.current=true;setReady(true)}}
 }
 
 export function Align({hint,skip}:{hint:string;skip:()=>void}) {

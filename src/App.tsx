@@ -21,6 +21,7 @@ import { SongSelect } from './screens/SongSelect'
 import { MiniResult } from './screens/MiniResult'
 import type { MiniResult as MiniRes } from './lib/mini'
 
+import { HandMenu } from './components/HandMenu'
 export type Screen =
   | { name: 'home' } | { name: 'modes' } | { name: 'stages'; mode: Mode }
   | { name: 'game'; mode: Mode; stage: number; run: number } | { name: 'clear'; result: GameResult }
@@ -28,6 +29,8 @@ export type Screen =
   | { name: 'minis' } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'bubble'; mode: Mode; run: number } | { name: 'homerun'; mode: Mode; run: number } | { name: 'rhythm'; mode: Mode; run: number; song: string } | { name: 'songs'; mode: Mode } | { name: 'miniResult'; result: MiniRes }
 
 interface Store {
+  remote:boolean
+  setRemote:(v:boolean)=>void
   save: SaveData
   update: (f: (d: SaveData) => SaveData) => void
   go: (s: Screen) => void
@@ -36,6 +39,7 @@ const Ctx = createContext<Store>(null!)
 export const useStore = () => useContext(Ctx)
 
 export function App() {
+  const [remote,setRemote]=useState(false)
   const [save, setSave] = useState<SaveData>(load)
   const [screen, setScreen] = useState<Screen>({ name: 'home' })
   const update = useCallback((f: (d: SaveData) => SaveData) => {
@@ -46,10 +50,11 @@ export function App() {
   const key = 'run' in screen ? `${screen.name}-${screen.mode}-${screen.run}` : screen.name + ('mode' in screen ? screen.mode : '')
 
   return (
-    <Ctx.Provider value={{ save, update, go }}>
+    <Ctx.Provider value={{ save, update, go, remote, setRemote }}>
       <AnimatePresence mode="wait">
         <motion.div key={key} className="min-h-[100dvh]"
           initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+          {remote && !('run' in screen) && screen.name!=='settings' && <HandMenu/>}
           {screen.name === 'home' && <Home />}
           {screen.name === 'modes' && <ModeSelect />}
           {screen.name === 'stages' && <StageSelect mode={screen.mode} />}

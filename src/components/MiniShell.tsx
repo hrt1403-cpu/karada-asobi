@@ -1,6 +1,7 @@
 import { Align, useAlign } from './Align'
 import { AnimatePresence, motion } from 'framer-motion'
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useStore } from '../App'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import { Mascot, type Mood } from './Mascot'
 import { BigButton, Icon, IconButton, Modal, tapFx } from './ui'
 import { CameraError, CameraIntro } from '../screens/Game'
@@ -42,6 +43,12 @@ export interface ShellProps {
 }
 
 export function MiniShell(p: ShellProps) {
+  const {remote}=useStore()
+  useEffect(()=>{
+    if (!remote) return
+    const timer=setTimeout(p.cam.start,30)
+    return ()=>clearTimeout(timer)
+  },[])
   const [confirm, setConfirm] = useState(false)
   const { cam } = p
   return (
