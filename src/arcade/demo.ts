@@ -1,3 +1,4 @@
+import { Daruma } from './daruma'
 import { Hurdles } from './hurdles'
 import { COLORS, FRUITS } from '../data/words'
 import { Garden } from './garden'
@@ -150,6 +151,19 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
         now: t * 1000,
         jumpers: [{ left: 0.88 - lift, right: 0.88 - lift, hip: 0.54 - lift, shoulder: 0.29 - lift }],
       }
+    }
+    if (game instanceof Daruma) {
+      game.demo = true
+      game.goal = 6
+      const S = unit * 0.22,
+        cx = w * 0.5,
+        cy = h * 0.36
+      const pts = Array.from({ length: 33 }, () => ({ x: cx, y: cy + S, v: 1 }))
+      pts[11] = { x: cx - S * 0.5, y: cy, v: 1 }
+      pts[12] = { x: cx + S * 0.5, y: cy, v: 1 }
+      if (t < 2.14 || t > 4.94) pts[25 + (Math.floor(t / 0.43) % 2)].y += 0.36 * S
+      if (t > 5.85) pts[15].y = cy
+      game.frame = { cw: w, ch: h, pts, body: { cx, cy, S, noseY: null }, hands: [], now: t * 1000 }
     }
     game.play(stage)
   }

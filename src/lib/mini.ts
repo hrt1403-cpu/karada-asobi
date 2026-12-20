@@ -3,14 +3,15 @@ import type { Mode } from '../data/stages'
 import type { Word } from '../data/words'
 import type { SaveData } from './storage'
 
-export type MiniId = 'jump'|'kick'|'ski'|'picnic'|'pop' | 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
+export type MiniId = 'daruma'|'jump'|'kick'|'ski'|'picnic'|'pop' | 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
 
 export interface MiniResult {
-  harvest?:{bestCombo:number;smashed:number};team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
+  outcome?:'win'|'out';harvest?:{bestCombo:number;smashed:number};team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
   learned: { word: Word; lang: Lang }[]; newStickers: string[]; best: number; newRecord: boolean; stars: number
 }
 
 export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: string; sticker: string }> = {
+  daruma:{title:'だるまさんが ころんだ',sub:'あしぶみで すすんで ピタッ！',color:'#dd284d',sticker:'daruma'},
   jump:{title:'ぴょんぴょん ハードル',sub:'バーが ひかったら ちいさく ジャンプ！',color:'#1258be',sticker:'jump'},
   kick: {title:'ひざポン サッカー',sub:'ひざを すこし あげて シュート！',color:'#112968',sticker:'kick'},
   ski: {title:'きらきら スキー',sub:'からだを かたむけて ほしを とろう！',color:'#173576',sticker:'ski'},
@@ -38,7 +39,7 @@ export function saveMini(d: SaveData, game: MiniId, score: number, misses: numbe
   const owned = new Set(d.stickers)
   const earned: string[] = []
   const give = (id: string, c: boolean) => { if (c && !owned.has(id)) { owned.add(id); earned.push(id) } }
-  give(MINI_INFO[game].sticker, true)
+  give(MINI_INFO[game].sticker, game!=='daruma'||misses===0)
   give('heart', misses === 0)
   give('flower', d.plays + 1 >= 10)
   give('medal', d.points + score >= 1000)

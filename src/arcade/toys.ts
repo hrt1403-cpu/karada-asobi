@@ -1,3 +1,4 @@
+import { DarumaWorld, type ChaseView } from './darumaWorld'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Quality } from '../lib/quality'
@@ -239,12 +240,22 @@ export class Theatre {
     o.rotation.set(0.1, turn, roll)
     return o
   }
+  private chaseWorld?: DarumaWorld
+  chase(view: ChaseView) {
+    this.chaseWorld ??= new DarumaWorld()
+    this.chaseWorld.update(view)
+  }
   end() {
+    if (this.chaseWorld) {
+      this.renderer.render(this.chaseWorld.scene, this.chaseWorld.camera)
+      return
+    }
     for (const [key, items] of this.models)
       for (let i = this.active.get(key) ?? 0; i < items.length; i++) items[i].visible = false
     this.renderer.render(this.scene, this.camera)
   }
   dispose() {
+    this.chaseWorld?.dispose()
     for (const list of this.models.values()) {
       list[0].geometry.dispose()
       list[0].material.dispose()

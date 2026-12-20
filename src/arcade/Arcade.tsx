@@ -15,6 +15,7 @@ import { Icon, Modal, tapFx } from '../components/ui'
 import { panorama, parks, type Park } from './scenery'
 import { Theatre } from './toys'
 import { type Point, type Hand, clamp, shine, stamp } from './run'
+import { Daruma } from './daruma'
 import { Harvest } from './harvest'
 import { Orbit } from './orbit'
 import { makeRun, drawTools } from './stage'
@@ -41,7 +42,13 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
     fever: false,
   })
   const posture =
-    id === 'jump' ? 'jump' : id === 'kick' ? 'knees' : id === 'ski' || id === 'picnic' ? 'shoulders' : 'hands'
+    id === 'jump'
+      ? 'jump'
+      : id === 'daruma' || id === 'kick'
+        ? 'knees'
+        : id === 'ski' || id === 'picnic'
+          ? 'shoulders'
+          : 'hands'
   const cam = useCameraPose(
     settings.facing,
     (f) => {
@@ -115,6 +122,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
           song,
           team: duo ? [...game.team] : undefined,
           score: game.score,
+          outcome: game instanceof Daruma ? game.outcome : undefined,
           harvest: game instanceof Harvest ? { bestCombo: game.bestCombo, smashed: game.smashed } : undefined,
           correct: game.hits,
           total: game.total,
@@ -175,8 +183,16 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
         if (game.play({ g, w, h, unit, models, hands, dt })) game.end()
       } else {
         ended += dt
-        stamp(g, w / 2, h * 0.45, 'やったね！', unit * 0.115, '#fff78a')
-        if (ended > 1.4) finish()
+        if (game instanceof Daruma) game.play({ g, w, h, unit, models, hands, dt })
+        stamp(
+          g,
+          w / 2,
+          h * 0.45,
+          game instanceof Daruma ? (game.outcome === 'out' ? 'アウト！' : 'タッチ！') : 'やったね！',
+          unit * 0.115,
+          '#fff78a',
+        )
+        if (ended > (game instanceof Daruma ? 2.35 : 1.4)) finish()
       }
       drawParticles(g, game.particles, dt)
       drawFloaters(g, game.floats, now)
@@ -215,7 +231,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       models.dispose()
     }
   }, [cam.phase, game])
-  const world = id !== 'jump' && settings.view !== 'camera'
+  const world = id === 'daruma' || (id !== 'jump' && settings.view !== 'camera')
   return (
     <main
       className={'park safe ' + (id === 'slash' ? 'dojo' : id === 'jump' ? 'jumpPark' : '')}

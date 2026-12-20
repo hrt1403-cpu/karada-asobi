@@ -13,6 +13,7 @@ export const STICKERS: StickerDef[] = [
   { id: 'trophy', name: 'トロフィー', how: 'ミックスモードを ぜんぶ クリア' },
   { id: 'flower', name: 'おはな', how: '10かい あそぶ' },
   { id: 'medal', name: 'メダル', how: '1000ポイント あつめる' },
+  {id:'daruma',name:'だるま',how:'だるまさんに タッチ'},
   {id:'jump',name:'ハードル',how:'ぴょんぴょん ハードルを クリア'},
   {id:'kick',name:'ゴール',how:'ひざポン サッカーを クリア'},
   {id:'ski',name:'スキー',how:'きらきら スキーを クリア'},

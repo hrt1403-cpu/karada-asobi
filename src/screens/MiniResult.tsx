@@ -18,6 +18,7 @@ export function MiniResult({ result: r }: { result: R }) {
   const s = save.settings
   const info = MINI_INFO[r.game]
   useEffect(() => {
+    if (r.outcome === 'out') return
     sfx.fanfare()
     const t = setTimeout(() => {
       if (r.newStickers.length) sfx.sticker()
@@ -35,7 +36,7 @@ export function MiniResult({ result: r }: { result: R }) {
 
   return (
     <div className="safe nightPark podium relative min-h-[100dvh] overflow-hidden">
-      <Confetti count={44} />
+      {r.outcome !== 'out' && <Confetti count={44} />}
       <div className="relative mx-auto flex max-w-md flex-col items-center text-center text-white">
         <motion.h1
           initial={{ scale: 0.4 }}
@@ -44,7 +45,13 @@ export function MiniResult({ result: r }: { result: R }) {
           className="mt-2 font-black leading-none"
           style={{ fontSize: 'clamp(38px, 12vw, 58px)', textShadow: '0 5px 0 rgba(0,0,0,.15)' }}
         >
-          {r.newRecord ? 'しんきろく！' : 'クリア！'}
+          {r.outcome === 'out'
+            ? 'おしい！'
+            : r.outcome === 'win'
+              ? 'きみの かち！'
+              : r.newRecord
+                ? 'しんきろく！'
+                : 'クリア！'}
         </motion.h1>
         {r.team && (
           <div className="rounded-full bg-indigo-950 px-5 py-2 text-xl font-black text-white">
@@ -73,15 +80,17 @@ export function MiniResult({ result: r }: { result: R }) {
             <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
           </div>
           <div className="text-sm font-bold text-ink/70">
-            {r.game === 'jump'
-              ? `とべた ハードル ${r.correct} / ${r.total}`
-              : r.game === 'slash'
-                ? `きった くだもの ${r.correct}こ`
-                : r.game === 'keeper'
-                  ? `セーブ ${r.correct} / ${r.total}`
-                  : r.game === 'rhythm'
-                    ? `キャッチ ${r.correct} / ${r.total}`
-                    : `せいかい ${r.correct} / ${r.total}`}
+            {r.game === 'daruma'
+              ? `すすんだ きょり ${r.correct} / ${r.total} ほ`
+              : r.game === 'jump'
+                ? `とべた ハードル ${r.correct} / ${r.total}`
+                : r.game === 'slash'
+                  ? `きった くだもの ${r.correct}こ`
+                  : r.game === 'keeper'
+                    ? `セーブ ${r.correct} / ${r.total}`
+                    : r.game === 'rhythm'
+                      ? `キャッチ ${r.correct} / ${r.total}`
+                      : `せいかい ${r.correct} / ${r.total}`}
             ・ベスト {r.best}
           </div>
           {r.harvest && (

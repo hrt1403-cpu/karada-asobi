@@ -1,4 +1,5 @@
 export const parks = {
+  daruma: ['#603894', '#ffaf72', '#531339', '#ffe29b', 'さくらの さんどう'],
   jump: ['#096bea', '#63eaff', '#113c91', '#ffdf31', 'にじいろ スタジアム'],
   kick: ['#2755cd', '#f8d965', '#112968', '#adff75', 'そらの サッカーじょう'],
   ski: ['#2149a6', '#8bfbef', '#173576', '#ffda78', 'ほしふる ゲレンデ'],
@@ -221,17 +222,19 @@ export function panorama(id: Park) {
     bottom +
     '"/><rect width="1200" height="540" fill="url(#sky)"/>' +
     dot(540, 270, 340, 'url(#glow)') +
-    (id === 'jump' || id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
-      ? outdoors(id)
-      : id === 'rhythm'
-        ? galaxy()
-        : id === 'bubble'
-          ? reef()
-          : id === 'mole'
-            ? forest()
-            : id === 'slash'
-              ? festival()
-              : arena(id === 'keeper')) +
+    (id === 'daruma'
+      ? hill('#a65082', 511, 35) + hill('#663f76', 597, 42)
+      : id === 'jump' || id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
+        ? outdoors(id)
+        : id === 'rhythm'
+          ? galaxy()
+          : id === 'bubble'
+            ? reef()
+            : id === 'mole'
+              ? forest()
+              : id === 'slash'
+                ? festival()
+                : arena(id === 'keeper')) +
     '</svg>'
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
 }

@@ -3,6 +3,7 @@ export function StickerIcon({ id, size = 72, locked = false }: { id: string; siz
   const c = (col: string) => (locked ? '#C9CBD6' : col)
   const ink = locked ? '#B0B3C2' : '#24325F'
   const art: Record<string, JSX.Element> = {
+    daruma:<g><ellipse cx="50" cy="52" rx="43" ry="46" fill={c('#f32643')}/><ellipse cx="50" cy="43" rx="35" ry="28" fill={c('#fff4ce')}/>{[34,66].map(x=><g key={x}><circle cx={x} cy="44" r="7" fill={ink}/><circle cx={x-2} cy="42" r="2" fill="white"/></g>)}<path d="M22 26L42 32M58 32L78 26M41 59Q50 54 59 59" stroke={ink} strokeLinecap="round" strokeWidth="5" fill="none"/><circle cx="50" cy="83" r="9" fill={c('#ffd245')}/></g>,
     jump:<g stroke={ink} strokeWidth="3" strokeLinejoin="round"><path d="M17 48v36H9h20M83 48v36H72h20" strokeWidth="7" fill="none"/><rect x="6" y="36" width="88" height="20" rx="5" fill={c('#fff9d8')}/>{[15,40,65].map(x=><path key={x} d={`M${x} 54l10 -16h13l-10 16Z`} stroke="none" fill={c('#ff3e6a')}/>)}<path d="M35 25L50 7L65 25H55V33H45V25Z" fill={c('#ffdb2c')}/></g>,
     kick:<g stroke={ink} strokeWidth="4"><path d="M8 78V23H92V78" fill="none"/><path d="M12 33L54 78M36 25L88 77M60 25L90 55M88 34L44 78M64 25L14 75" stroke={c('#fff')}/><circle cx="55" cy="64" r="25" fill={c('#ffffff')}/><path d="M55 51L68 61L62 76H47L42 61Z" fill={ink}/></g>,
     ski:<g transform="rotate(27 50 50)" stroke={ink} strokeWidth="3">{[28,55].map((x,i)=><g key={x}><rect x={x} y={6} width={18} height={88} rx={9} fill={c(i?'#ffd439':'#ff417a')}/><rect x={x} y={40} width={18} height={22} rx={4} fill={c('#fff')}/></g>)}</g>,

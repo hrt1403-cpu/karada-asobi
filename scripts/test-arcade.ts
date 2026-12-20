@@ -218,3 +218,41 @@ for (let i = 0; i < 2300; i++) {
 }
 assert.equal(solo.score, 0, 'an early jump cannot clear a later hurdle')
 assert.equal(solo.misses, 12)
+
+import { Daruma } from '../src/arcade/daruma'
+function march(game: Daruma, knee = 0, hand = false, shift = 0) {
+  const pts = Array.from({ length: 33 }, (_, i) => ({
+    x: i === 11 ? 150 : i === 12 ? 250 : 200,
+    y: (i <= 12 ? 200 : i >= 25 ? 390 : 300) + shift,
+    v: 1,
+  }))
+  if (knee) pts[knee].y -= 30
+  if (hand) pts[15].y = 200
+  game.frame = {
+    body: { cx: 200, cy: 200 + shift, S: 100, noseY: null },
+    pts,
+    hands: [],
+    cw: 400,
+    ch: 700,
+    now: game.time * 1000,
+  }
+  return step(game)
+}
+const still = new Daruma('daruma', 'ja')
+for (let i = 0; i < 380; i++) march(still, 25, false, i % 4)
+assert.equal(still.steps, 1)
+assert.equal(still.outcome, undefined)
+const caught = new Daruma('daruma', 'ja')
+for (let i = 0; i < 220; i++) march(caught)
+for (let i = 0; i < 12; i++) march(caught, 0, true)
+assert.equal(caught.outcome, 'out')
+const chase = new Daruma('daruma', 'ja')
+for (let i = 0; i < 13; i++) for (let j = 0; j < 15; j++) march(chase, 25 + (i % 2))
+assert.equal(chase.steps, 13)
+for (let i = 0; i < 160; i++) march(chase, 25)
+for (let i = 0; i < 4; i++) for (let j = 0; j < 15; j++) march(chase, 26 - (i % 2))
+assert.equal(chase.steps, 16)
+assert.equal(chase.outcome, undefined)
+march(chase, 0, true)
+march(chase, 0, true)
+assert.equal(chase.outcome, 'win')

@@ -30,7 +30,12 @@ export function PlayDemo({ id, pair, step }: { id: Park; pair: boolean; step: nu
       height = 0,
       raf = 0
     // Hold at the end of each spoken line if the voice needs more time.
-    const beats = id === 'jump' ? [0, 1.4, 2.65, 3.84] : [0, 0.64, 1.83, 3.84, 6.12, 9.48]
+    const beats =
+      id === 'daruma'
+        ? [0, 2.45, 4.74, 7.1]
+        : id === 'jump'
+          ? [0, 1.4, 2.65, 3.84]
+          : [0, 0.64, 1.83, 3.84, 6.12, 9.48]
     function draw(now: number) {
       const c = fx.current
       if (!c) return

@@ -7,11 +7,14 @@ import { Ice } from './ice'
 import { Canyon } from './canyon'
 import { Lagoon } from './lagoon'
 import { Hurdles } from './hurdles'
+import { Daruma } from './daruma'
 import { Field } from './field'
 import { Harvest } from './harvest'
 
 export function makeRun(id: Park, mode: Mode, song?: string, duo = false): Run {
   switch (id) {
+    case 'daruma':
+      return new Daruma(id, mode)
     case 'jump':
       return new Hurdles(id, mode, duo)
     case 'kick':
@@ -34,6 +37,7 @@ export function makeRun(id: Park, mode: Mode, song?: string, duo = false): Run {
   }
 }
 const tool = {
+  daruma: '',
   jump: '',
   kick: '',
   ski: '',
