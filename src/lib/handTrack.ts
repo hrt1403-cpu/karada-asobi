@@ -32,7 +32,7 @@ export class HandTracker {
   update(hands: ScreenHand[], now: number) {
     for (const h of hands) {
       let tr = this.tracks.get(h.id)
-      if (!tr || now - tr.t > 400) { tr = { fx: new OneEuro(), fy: new OneEuro(), x: h.x, y: h.y, vx: 0, vy: 0, t: now }; this.tracks.set(h.id, tr) }
+      if (!tr || now - tr.t > 220 || (now-tr.t > 95 && Math.hypot(h.x-tr.x,h.y-tr.y)>120)) { tr = { fx: new OneEuro(), fy: new OneEuro(), x: h.x, y: h.y, vx: 0, vy: 0, t: now }; this.tracks.set(h.id, tr) }
       // a big jump after a short gap: re-seed so the filter doesn't drag across the screen
       const gap = now - tr.t
       const x = tr.fx.filter(h.x, now), y = tr.fy.filter(h.y, now)
@@ -49,7 +49,7 @@ export class HandTracker {
       const age = now - tr.t
       if (age > 220) continue // gone
       // extrapolate up to 80 ms on the current velocity, then hold
-      const k = Math.min(age, 80) / 1000
+      const k = Math.min(age, 65) / 1000 * Math.min(1, 1400 / Math.max(1,Math.hypot(tr.vx,tr.vy)))
       out.push({ id, x: tr.x + tr.vx * k, y: tr.y + tr.vy * k, vx: tr.vx, vy: tr.vy, speed: Math.hypot(tr.vx, tr.vy), lost: age > 80 })
     }
     return out

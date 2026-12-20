@@ -1,3 +1,4 @@
+import { Quality } from '../lib/quality'
 // Three.js stage. The 3D world (sky, ground, trees…) is rendered ONCE into an image used as the canvas
 // background ("baked backdrop"), so each frame only draws the few game objects. Game objects live in a
 // PLAY layer aligned with the screen: 1 unit = 1 CSS pixel, so game logic stays in screen pixels.
@@ -14,7 +15,7 @@ export class Stage3D {
   private kind: WorldKind | null
   private canvas: HTMLCanvasElement
   private dpr: number
-  private slow = 0
+  private quality: Quality
   private lastT = 0
 
   constructor(canvas: HTMLCanvasElement, kind: WorldKind | null) {
@@ -22,6 +23,7 @@ export class Stage3D {
     this.kind = kind
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
     this.dpr = Math.min(1.25, window.devicePixelRatio || 1)
+    this.quality = new Quality(this.dpr)
     this.renderer.setPixelRatio(this.dpr)
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.NeutralToneMapping
@@ -114,9 +116,11 @@ export class Stage3D {
     // adaptive quality: if frames are consistently slow, drop the resolution a bit
     const now = performance.now()
     if (this.lastT) {
-      const dt = now - this.lastT
-      this.slow = dt > 24 ? this.slow + 1 : Math.max(0, this.slow - 1)
-      if (this.slow > 90 && this.dpr > 0.8) { this.dpr = Math.max(0.8, this.dpr - 0.2); this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.cw, this.ch, false); this.slow = 0 }
+      const ratio = this.quality.sample(now-this.lastT,this.dpr)
+      if (ratio!==this.dpr) {
+        this.dpr=ratio
+        this.renderer.setPixelRatio(ratio)
+      }
     }
     this.lastT = now
     this.renderer.clear()
