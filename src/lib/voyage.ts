@@ -18,7 +18,7 @@ export function steer(frame:Frame,sea:boolean):Point|null {
   const [left,right]=pts[11].x<pts[12].x?[pts[11],pts[12]]:[pts[12],pts[11]]
   const tilt=(right.y-left.y)/body.S
   const lean=pts[0].v>.5?(pts[0].x-body.cx)/body.S:0
-  return {x:.5+.35*Math.max(-1,Math.min(1,tilt*3.6+lean*1.6)),y:.66}
+  return {x:.5+.35*Math.max(-1,Math.min(1,tilt*4+lean*1.8)),y:.66}
 }
 export function collected(player:Point,target:Point,w:number,h:number){
   return Math.hypot((player.x-target.x)*w,(player.y-target.y)*h)<=Math.min(w,h)*.145

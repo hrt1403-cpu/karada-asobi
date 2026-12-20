@@ -157,8 +157,8 @@ export class Harvest extends Run {
       this.lastSay = this.time
     }
   }
-  private ribbons({ g, hands, unit }: Stage) {
-    for (const a of hands) {
+  private ribbons({ g, hands, visualHands = hands, unit }: Stage) {
+    for (const a of visualHands) {
       const trail = this.trails.get(a.id) ?? []
       if (!trail.length || Math.hypot(a.x - a.prev.x, a.y - a.prev.y) > 1)
         trail.push({ x: a.x, y: a.y, time: this.time })

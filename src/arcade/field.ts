@@ -15,11 +15,11 @@ export function steer(f: Frame | null, ski: boolean) {
   const b = f?.body,
     p = f?.pts
   if (!b || !f) return null
-  if (!ski) return clamp(0.5 + (b.cx - f.cw * 0.5) / Math.max(1, b.S * 1.85), 0.1, 0.9)
+  if (!ski) return clamp(0.5 + (b.cx - f.cw * 0.5) / Math.max(1, b.S * 1.65), 0.1, 0.9)
   if (!p || !p[11] || !p[12]) return null
   const a = p[11],
     c = p[12]
-  return clamp(0.5 + (((c.y - a.y) * Math.sign(c.x - a.x)) / b.S) * 1.65, 0.1, 0.9)
+  return clamp(0.5 + (((c.y - a.y) * Math.sign(c.x - a.x)) / b.S) * 1.85, 0.1, 0.9)
 }
 const colors = ['#ff5795', '#82fff3', '#fff6a2', '#fff']
 type Balloon = { x: number; y: number; color: Word; phase: number }
@@ -88,7 +88,7 @@ export class Field extends Run {
     g.lineWidth = S * 0.022
     g.strokeRect(0, 0, gw, gh)
     g.restore()
-    if (this.shot < 0 && this.armed && lift !== null && lift > 0.32) {
+    if (this.shot < 0 && this.armed && lift !== null && lift > 0.26) {
       this.shot = t
       this.armed = false
       sfx.tick()
@@ -132,7 +132,7 @@ export class Field extends Run {
   }
   private collect({ g, w, h, models, unit: S, dt }: Stage, ski: boolean) {
     const input = steer(this.frame, ski)
-    if (input !== null) this.lane += (input - this.lane) * (1 - Math.exp(-12 * dt))
+    if (input !== null) this.lane += (input - this.lane) * (1 - Math.exp(-16 * dt))
     const t = this.time,
       span = this.index === 0 ? 3.05 : 2.18
     const u = clamp((t - this.born) / span)

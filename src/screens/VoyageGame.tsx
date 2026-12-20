@@ -1,3 +1,4 @@
+import { HandTracker } from '../lib/handTrack'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../App'
 import { MiniShell } from '../components/MiniShell'
@@ -17,7 +18,11 @@ export function VoyageGame({mode,id}:{mode:Mode;id:Voyage}){
   const glRef=useRef<HTMLCanvasElement>(null), canvasRef=useRef<HTMLCanvasElement>(null)
   const frame=useRef<Frame>()
   const demoStart=useRef(0)
-  const cam=useCameraPose(settings.facing,f=>{frame.current=f})
+  const [tracker]=useState(()=>new HandTracker())
+  const cam=useCameraPose(settings.facing,f=>{
+    if(sea) tracker.update(f.hands,f.now,f.body?.S??140,f.cw,f.ch)
+    frame.current=f
+  })
   const [broken,setBroken]=useState(false)
   const [ui,setUI]=useState({waiting:true,count:0,index:0,score:0,call:'',combo:0})
   const state=useRef({phase:'wait',elapsed:0,index:0,combo:0,score:0,hits:0,learned:[] as MiniResult['learned']})
@@ -54,7 +59,7 @@ export function VoyageGame({mode,id}:{mode:Mode;id:Voyage}){
       const demo=phase.current==='intro'
       time+=dt
       const {g,cw:w,ch:h}=fitCanvas(canvas)
-      const f=frame.current, hand=f && now-f.now<240 && (sea || s.phase!=='wait' || f.hands.length) ? steer(f,sea):null
+      const f=frame.current, hand=f && now-f.now<160 && (sea || s.phase!=='wait' || f.hands.length) ? steer(sea?{...f,hands:tracker.list(now)}:f,sea):null
       if(s.phase==='wait'&&!demo){
         ready=hand?ready+dt:0
         if(ready>.45)begin()
@@ -86,7 +91,7 @@ export function VoyageGame({mode,id}:{mode:Mode;id:Voyage}){
       const dx=aim?aim.x-player.x:0
       bank+=(Math.min(1,Math.max(-1,dx*5)) - bank)*(1-Math.exp(-dt*6))
       if(aim){
-        const ease=1-Math.exp(-dt*(demo?3:12))
+        const ease=1-Math.exp(-dt*(demo?3:17))
         player.x+=(aim.x-player.x)*ease
         player.y+=(aim.y-player.y)*ease
       }

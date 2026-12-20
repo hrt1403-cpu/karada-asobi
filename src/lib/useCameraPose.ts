@@ -1,3 +1,4 @@
+import { BodyMotion } from './bodyMotion'
 import { useTracking } from './useTracking'
 import { pointer } from './pointer'
 import {jumpLanes,type Jumper} from './jump'
@@ -58,6 +59,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
 
   useEffect(() => {
     if (phase !== 'ready') return
+    const motion = new BodyMotion()
     let raf = 0, lastVT = -1, nextAt = 0
     const loop = () => {
       raf = requestAnimationFrame(loop)
@@ -124,7 +126,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
         const hint=!body?'かたを みせてね':posture==='knees'&&!knees?'ひざを みせてね':Math.abs(body.cx/cw-.5)>.17?'まんなかに たってね':'✨ ばっちり！'
         if(!align.check(lm,mirror,vw/vh,now,hint))body=null
       }else if (!mh && !align.check(lm, mirror, vw/vh, now)) hands.length = 0
-      cb.current({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch, pts })
+      cb.current(motion.filter({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch, pts }))
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)

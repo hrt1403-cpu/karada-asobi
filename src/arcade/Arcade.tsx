@@ -14,7 +14,7 @@ import { CameraError } from '../components/CameraScreens'
 import { Icon, Modal, tapFx } from '../components/ui'
 import { panorama, parks, type Park } from './scenery'
 import { Theatre } from './toys'
-import { type Point, type Hand, clamp, shine, stamp } from './run'
+import { clamp, shine, stamp } from './run'
 import { Daruma } from './daruma'
 import { Harvest } from './harvest'
 import { Orbit } from './orbit'
@@ -53,7 +53,8 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
     settings.facing,
     (f) => {
       game.frame = f
-      tracker.update(f.hands, f.now)
+      const unit = Math.min(f.cw, f.ch)
+      tracker.update(f.hands, f.now, clamp(f.body?.S ?? unit * 0.27, 36, Math.max(36, unit * 0.65)), f.cw, f.ch)
     },
     0,
     false,
@@ -84,7 +85,6 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       return
     }
     if (import.meta.env.DEV) Object.assign(window, { __mini: game })
-    const previous = new Map<string, Point>()
     game.say = (text, lang) => {
       void speak(text, {
         lang,
@@ -145,12 +145,8 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       if (!w || !h) return
       const unit = Math.min(w, h)
       models.begin(w, h, now)
-      const hands: Hand[] = tracker
-        .list(now)
-        .filter((a) => !a.lost)
-        .map((a) => ({ ...a, prev: previous.get(a.id) ?? a }))
-      previous.clear()
-      for (const hand of hands) previous.set(hand.id, { x: hand.x, y: hand.y })
+      const hands = tracker.list(now)
+      const visualHands = tracker.display(now)
       if (posture !== 'hands' && game.frame && now - game.frame.now > 350) game.frame = null
       if (game.phase === 'wait') {
         seen = (
@@ -180,7 +176,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
         }
       } else if (game.phase === 'play') {
         game.time += dt
-        if (game.play({ g, w, h, unit, models, hands, dt })) game.end()
+        if (game.play({ g, w, h, unit, models, hands, visualHands, dt })) game.end()
       } else {
         ended += dt
         if (game instanceof Daruma) game.play({ g, w, h, unit, models, hands, dt })
@@ -196,7 +192,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       }
       drawParticles(g, game.particles, dt)
       drawFloaters(g, game.floats, now)
-      drawTools(id, { g, w, h, unit, models, hands, dt })
+      drawTools(id, { g, w, h, unit, models, hands: visualHands, dt })
       models.end()
       if (now >= sync) {
         const counter = game.counter,

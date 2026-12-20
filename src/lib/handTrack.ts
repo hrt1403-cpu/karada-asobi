@@ -1,19 +1,28 @@
-// Smooth, responsive hand tracking for the mini-games.
-// - One Euro filter: heavy smoothing when the hand is still (no jitter), light smoothing when it moves
-//   fast (no lag) — the standard filter for pointing/gesture input.
-// - Prediction: the camera gives ~30–60 positions per second; between them (and for a short moment if
-//   tracking drops during a fast swing, when the image is blurred) the hand keeps moving on its velocity.
 import type { ScreenHand } from './useCameraPose'
 
 class LowPass {
-  y = 0; init = false
-  f(x: number, a: number) { this.y = this.init ? this.y + a * (x - this.y) : x; this.init = true; return this.y }
+  y = 0
+  init = false
+  f(x: number, a: number) {
+    this.y = this.init ? this.y + a * (x - this.y) : x
+    this.init = true
+    return this.y
+  }
 }
-const alpha = (cutoff: number, dt: number) => { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt) }
+const alpha = (cutoff: number, dt: number) => {
+  const tau = 1 / (2 * Math.PI * cutoff)
+  return 1 / (1 + tau / dt)
+}
 
 class OneEuro {
-  private x = new LowPass(); private dx = new LowPass(); private last = 0
-  constructor(private minCutoff = 1.4, private beta = 0.012, private dCutoff = 1.2) {}
+  private x = new LowPass()
+  private dx = new LowPass()
+  private last = 0
+  constructor(
+    private minCutoff = 1.4,
+    private beta = 0.012,
+    private dCutoff = 1.2,
+  ) {}
   filter(v: number, tMs: number) {
     const dt = this.last ? Math.max(1e-3, (tMs - this.last) / 1000) : 1 / 60
     this.last = tMs
@@ -23,34 +32,106 @@ class OneEuro {
   }
 }
 
-interface Track { fx: OneEuro; fy: OneEuro; x: number; y: number; vx: number; vy: number; t: number }
-export interface TrackedHand { id: string; x: number; y: number; vx: number; vy: number; speed: number; lost: boolean }
+type Point = { x: number; y: number }
+interface Track extends Point {
+  fx: OneEuro
+  fy: OneEuro
+  vx: number
+  vy: number
+  t: number
+  visible: boolean
+  draw: Point
+  rendered: number
+  scale: number
+  previous?: Point
+}
+export interface TrackedHand extends Point {
+  id: string
+  vx: number
+  vy: number
+  speed: number
+  lost: boolean
+}
+type Sample = TrackedHand & { id: ScreenHand['id']; prev: Point }
 
 export class HandTracker {
-  private tracks = new Map<string, Track>()
-  /** feed raw detections (screen px) */
-  update(hands: ScreenHand[], now: number) {
-    for (const h of hands) {
-      let tr = this.tracks.get(h.id)
-      if (!tr || now - tr.t > 220 || (now-tr.t > 95 && Math.hypot(h.x-tr.x,h.y-tr.y)>120)) { tr = { fx: new OneEuro(), fy: new OneEuro(), x: h.x, y: h.y, vx: 0, vy: 0, t: now }; this.tracks.set(h.id, tr) }
-      // a big jump after a short gap: re-seed so the filter doesn't drag across the screen
-      const gap = now - tr.t
-      const x = tr.fx.filter(h.x, now), y = tr.fy.filter(h.y, now)
-      const dt = Math.max(1e-3, gap / 1000)
-      const ivx = (x - tr.x) / dt, ivy = (y - tr.y) / dt
-      tr.vx += (ivx - tr.vx) * 0.6; tr.vy += (ivy - tr.vy) * 0.6
-      tr.x = x; tr.y = y; tr.t = now
+  private tracks = new Map<ScreenHand['id'], Track>()
+  private width = 0
+  private height = 0
+  update(hands: ScreenHand[], now: number, scale = 140, width = 0, height = 0) {
+    if (width !== this.width || height !== this.height) this.tracks.clear()
+    this.width = width
+    this.height = height
+    for (const [id, tr] of this.tracks) {
+      if (!hands.some((h) => h.id === id && Number.isFinite(h.x + h.y))) tr.visible = false
+    }
+    for (const { id, x, y } of hands) {
+      if (!Number.isFinite(x + y)) continue
+      let tr = this.tracks.get(id)
+      if (tr && now <= tr.t) continue
+      if (!tr || !tr.visible || now - tr.t > 145 || Math.hypot(x - tr.x, y - tr.y) > scale * 4) {
+        const bridge =
+          tr && now - tr.t < 180 && Math.hypot(x - tr.draw.x, y - tr.draw.y) < scale * 0.65 ? tr : undefined
+        const beta = 1.8 / scale
+        tr = {
+          fx: new OneEuro(1.6, beta),
+          fy: new OneEuro(1.6, beta),
+          x,
+          y,
+          t: now,
+          vx: 0,
+          vy: 0,
+          visible: true,
+          draw: bridge?.draw ?? { x, y },
+          rendered: bridge?.rendered ?? now,
+          scale,
+        }
+        this.tracks.set(id, tr)
+      }
+      const dt = Math.max(0.001, (now - tr.t) / 1000)
+      const nx = tr.fx.filter(x, now),
+        ny = tr.fy.filter(y, now)
+      const blend = 1 - Math.exp(-dt * 35)
+      tr.vx += ((nx - tr.x) / dt - tr.vx) * blend
+      tr.vy += ((ny - tr.y) / dt - tr.vy) * blend
+      tr.x = nx
+      tr.y = ny
+      tr.t = now
+      tr.scale = scale
     }
   }
-  /** predicted positions for drawing / hit tests at `now` */
-  list(now: number): TrackedHand[] {
-    const out: TrackedHand[] = []
+  // Collision sweeps join consecutive observations only, never a reacquired hand.
+  list(now: number): Sample[] {
+    const out: Sample[] = []
     for (const [id, tr] of this.tracks) {
-      const age = now - tr.t
-      if (age > 220) continue // gone
-      // extrapolate up to 80 ms on the current velocity, then hold
-      const k = Math.min(age, 65) / 1000 * Math.min(1, 1400 / Math.max(1,Math.hypot(tr.vx,tr.vy)))
-      out.push({ id, x: tr.x + tr.vx * k, y: tr.y + tr.vy * k, vx: tr.vx, vy: tr.vy, speed: Math.hypot(tr.vx, tr.vy), lost: age > 80 })
+      if (!tr.visible || now - tr.t > 145) {
+        tr.previous = undefined
+        continue
+      }
+      const { x, y, vx, vy } = tr
+      out.push({ id, x, y, vx, vy, speed: Math.hypot(vx, vy), lost: false, prev: tr.previous ?? { x, y } })
+      tr.previous = { x, y }
+    }
+    return out
+  }
+  // Render at display cadence. Coast briefly, then settle on the last known position.
+  display(now: number): Sample[] {
+    const out: Sample[] = []
+    for (const [id, tr] of this.tracks) {
+      const age = Math.max(0, now - tr.t)
+      if (age > 180) continue
+      const speed = Math.hypot(tr.vx, tr.vy)
+      const lead =
+        Math.min(0.042, (age + 12) / 1000, (0.18 * tr.scale) / Math.max(1, speed)) *
+        Math.max(0, 1 - Math.max(0, age - 45) / 70)
+      const dt = Math.max(0, now - tr.rendered) / 1000
+      const ease = 1 - Math.exp(-dt * Math.min(100, 42 + (speed / tr.scale) * 6))
+      const prev = tr.draw
+      const x = prev.x + (tr.x + tr.vx * lead - prev.x) * ease
+      const y = prev.y + (tr.y + tr.vy * lead - prev.y) * ease
+      tr.draw = { x, y }
+      tr.rendered = now
+      out.push({ id, x, y, vx: tr.vx, vy: tr.vy, speed, lost: !tr.visible || age > 145, prev })
     }
     return out
   }

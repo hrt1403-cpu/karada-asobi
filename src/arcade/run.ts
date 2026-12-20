@@ -17,6 +17,7 @@ export type Stage = {
   unit: number
   dt: number
   hands: Hand[]
+  visualHands?: Hand[]
   g: CanvasRenderingContext2D
   models: Theatre
 }
