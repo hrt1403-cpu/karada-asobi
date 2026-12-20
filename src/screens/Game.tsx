@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PoseLandmarker, type HandLandmarker } from '@mediapipe/tasks-vision'
 import { useStore } from '../App'
-import { BodyFigure } from '../components/BodyFigure'
+import { ActionTarget } from '../components/ActionTarget'
 import { Confetti } from '../components/Confetti'
 import { Mascot, type Mood } from '../components/Mascot'
 import { BigButton, Icon, IconButton, Modal, tapFx } from '../components/ui'
@@ -401,7 +401,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   const showSub = q && (q.lang === 'ja' || level !== 'hard' || hint || phase === 'success')
   const sub = q ? (q.lang === 'en' ? act.jaShow : act.en) : ''
   const done = queue.length ? Math.min(qi + (phase === 'success' ? 1 : 0), queue.length) : 0
-  const ring = 2 * Math.PI * 44
+
 
   return (
     <div className="safe fixed inset-0 flex flex-col gap-2 bg-ink text-white">
@@ -506,14 +506,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
         {/* target figure + hold ring */}
         {q && (phase === 'prompt' || phase === 'success') && (level !== 'hard' || hint || phase === 'success') && (
           <motion.div className="absolute bottom-2 right-2" animate={{ scale: hint ? 1.15 : 1 }} style={{ transformOrigin: 'bottom right' }}>
-            <div className="relative grid h-[112px] w-[112px] place-items-center rounded-full bg-white">
-              <svg className="absolute inset-0 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-                <circle cx="50" cy="50" r="44" fill="none" stroke="#EEF0F6" strokeWidth="8" />
-                <circle cx="50" cy="50" r="44" fill="none" stroke="#22C3A6" strokeWidth="8" strokeLinecap="round"
-                  strokeDasharray={ring} strokeDashoffset={ring * (1 - (phase === 'success' ? 1 : ui.progress))} style={{ transition: 'stroke-dashoffset .1s' }} />
-              </svg>
-              <BodyFigure action={q.action} size={70} />
-            </div>
+            <ActionTarget action={q.action} progress={phase==='success'?1:ui.progress}/>
           </motion.div>
         )}
       </div>

@@ -13,32 +13,10 @@ import { CameraError, CameraIntro } from '../screens/Game'
 import { Icon, Modal, tapFx } from '../components/ui'
 import { panorama, parks, type Park } from './scenery'
 import { Theatre } from './toys'
-import { type Point, type Hand, type Run, clamp, shine, stamp, ring } from './run'
+import { type Point, type Hand, clamp, shine, stamp } from './run'
 import { Orbit } from './orbit'
-import { Garden } from './garden'
-import { Ice } from './ice'
-import { Canyon } from './canyon'
-import { Lagoon } from './lagoon'
-import { Harvest } from './harvest'
+import { makeRun, drawTools } from './stage'
 import './arcade.css'
-
-function makeRun(id: Park, mode: Mode, song?: string): Run {
-  switch (id) {
-    case 'rhythm':
-      return new Orbit(mode, song)
-    case 'keeper':
-      return new Ice(id, mode)
-    case 'slash':
-      return new Harvest(id, mode)
-    case 'bubble':
-      return new Lagoon(id, mode)
-    case 'mole':
-      return new Garden(id, mode)
-    case 'homerun':
-      return new Canyon(id, mode)
-  }
-}
-const tool = { keeper: 'glove', rhythm: 'stick', bubble: 'wand', mole: 'hammer', slash: 'blade', homerun: 'bat' }
 
 export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; duo?: boolean; song?: string }) {
   const { go, save, update } = useStore()
@@ -187,26 +165,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       }
       drawParticles(g, game.particles, dt)
       drawFloaters(g, game.floats, now)
-      for (const a of hands) {
-        const side = a.id.endsWith('L') ? -1 : 1
-        const size = unit * (id === 'homerun' ? 0.139 : id === 'bubble' ? 0.051 : 0.076)
-        const angle = clamp(a.vx / 1250, -0.9, 0.9)
-        const roll = id === 'keeper' ? side * 0.14 : id === 'bubble' ? 0 : angle + side * 0.34
-        const key = id === 'bubble' && a.id.startsWith('2') ? 'wand2' : tool[id]
-        const y = a.y + (id === 'slash' || id === 'homerun' ? size * 0.23 : 0)
-        models.put(key, a.x, y, size, roll, 0, 650)
-        if (id === 'slash' || id === 'homerun' || id === 'rhythm') {
-          const color = side > 0 ? '#36ffff' : '#ff95df'
-          g.strokeStyle = color
-          g.lineWidth = 9
-          g.lineCap = 'round'
-          g.beginPath()
-          g.moveTo(a.prev.x, a.prev.y)
-          g.lineTo(a.x, a.y)
-          g.stroke()
-          ring(g, a.x, a.y, 11, color, 3)
-        }
-      }
+      drawTools(id, {g,w,h,unit,models,hands,dt})
       models.end()
       if (now >= sync) {
         const counter = game.counter,

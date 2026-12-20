@@ -1,3 +1,4 @@
+import { rehearsal } from '../src/arcade/demo'
 import assert from 'node:assert/strict'
 import { Garden } from '../src/arcade/garden'
 import { Canyon, distance } from '../src/arcade/canyon'
@@ -65,3 +66,22 @@ assert.equal(lagoon.team[0], lagoon.score)
 assert.equal(lagoon.team[1], 0)
 assert.equal(canyon.hits, 10)
 console.log('Six arcade games passed')
+
+for (const [w, h] of [
+  [270, 440],
+  [360, 600],
+  [800, 168],
+  [960, 470],
+]) {
+  for (const dt of [1 / 60, 0.06, 0.1]) {
+    for (const id of ['bubble', 'slash', 'keeper', 'homerun', 'rhythm', 'mole'] as const) {
+      const { frame, game } = rehearsal(id, true, w, h)
+      while (game.time < 3.84 && !(id === 'mole' && game.hits && game.time >= 3.03)) {
+        frame({ ...stage, w, h, unit: Math.min(w, h), hands: [], dt })
+      }
+      assert.equal(game.hits, id === 'bubble' ? 2 : 1, id + ' tutorial hits')
+      assert.equal(game.misses, 0, id + ' tutorial misses')
+    }
+  }
+}
+console.log('Tutorial hits and timing passed')
