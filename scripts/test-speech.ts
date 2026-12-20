@@ -49,7 +49,7 @@ async function testSpeech() {
   Object.assign(globalThis, { Audio: AudioClip })
   const ja = { ...opts, lang: 'ja' as const, rate: 0.9 }
   await speak('頭を触って！', ja)
-  assert.deepEqual(clips, ['./voice/ja/034.mp3?v=2'])
+  assert.deepEqual(clips, ['./voice/ja/034.mp3?v=3'])
   await speak('鼻を触って！', ja)
   assert.equal(spoken.at(-1), '鼻を触って！')
   await speak('頭を触って！', { ...ja, voiceURI: 'parent-choice' })

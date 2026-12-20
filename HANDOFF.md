@@ -84,3 +84,11 @@ npm run build      # tsc の型チェックをして dist/ に出力（base: './
 - 261本のうち単独の「に」「ご」を除いた259本を調整。話者は jf_alpha のまま。元のモデルの音素長と pyopenjtalk-plus のアクセント句を対応させ、Praat の重ね合わせ法で声の高さを補正した。音声を差し替えたら `src/lib/speech.ts` のクエリと `scripts/test-speech.ts` の期待値も更新する。
 - 比較用の朗読は JSUT BASIC5000_0001（ttslearn 0.2.2 のサンプル）と 0002・0003（kan-bayashi/ParallelWaveGAN の gh-pages の wav/jsut/raw）。発音時刻は ttslearn と sarulab-speech/jsut-label の labels/basic5000 を参照。録音は分析のみに使用し、ゲームには同梱していない。
 - 朗読3本で第1拍から第2拍に上がる型の高低差は中央値で約5.2半音。アクセント核から2拍後までの下降幅は約4.3半音。お手本30文ではそれぞれ約1.0→4.2半音、約3.8→4.8半音。測定は有声部の基本周波数から算出した。朗読とゲームで文が異なるため、自然さの評価には実際の聞き比べも必要。
+
+### 誘いかけの語尾（音声 v3）
+
+「〜しよう」「〜みよう」「〜あそぼう」など23本を同じ話者の元音声から再処理。最後の有声区間に向かって緩く上昇し、末尾を少し戻す。Praat の重ね合わせ法で母音を約45〜47ms延長。完成MP3を再測定したところ、最終有声時刻の190ms前から40ms前までの高低差の中央値は、v2 の約−2.1半音から約+3.4半音に変化。これは演出上の調整値で、日本語の母集団の推定値ではない。
+
+参考にした公開資料
+- Räsänen, Kakouros & Soderstrom の ManyBabies 解析データ（github.com/orasanen/IDS_predictability の saves/F0_trajectories_and_metadata_ManyBabies.mat）。英語の子ども向け677件と大人向け397件、BabyID 11種類。発話ごとの有声音高の10〜90パーセンタイル幅の中央値は約6.95半音と5.72半音。英語の抑揚幅の参考に限り、語尾の形は転用していない。
+- Cox ほかの研究の再分析（github.com/bsiepe/ids-meta-replication、robustness_replication_case_study.html）。日本語を含むモデルの結果を参照。日本語の親子の録音は入手できず、今回の調整では使用していない。

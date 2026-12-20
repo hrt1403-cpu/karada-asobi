@@ -15,7 +15,7 @@ export function Settings() {
   useEffect(() => onVoices(() => setV(x => x + 1)), [])
   useEffect(() => () => stopSpeech(), [])
   const set = <K extends keyof S>(k: K, v: S[K]) => update(d => ({ ...d, settings: { ...d.settings, [k]: v } }))
-  const test = (lang: Lang) => speak(lang === 'en' ? 'Touch your head!' : 'レッドは あか。あかい かんばんは どこかな？', { lang, volume: s.volume, rate: s.rate, enabled: true, voiceURI: lang === 'en' ? s.enVoice : s.jaVoice })
+  const test = (lang: Lang) => speak(lang === 'en' ? 'Touch your head!' : 'ことばを きいて まねっこしよう！', { lang, volume: s.volume, rate: s.rate, enabled: true, voiceURI: lang === 'en' ? s.enVoice : s.jaVoice })
 
   const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 py-3 last:border-0">
