@@ -1,3 +1,5 @@
+import { useTracking } from './useTracking'
+import { pointer } from './pointer'
 import { pairFrame } from './pair'
 import { useAlign } from '../components/Align'
 // Shared camera + Pose loop for the mini-games. Gives each frame the child's hands and body in
@@ -27,6 +29,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
   const [loadPct, setLoadPct] = useState(0)
   const poseRef = useRef<PoseLandmarker | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const tracking=useTracking(phase==='ready',videoRef,streamRef,poseRef,facing,duo,true)
   const cb = useRef(onFrame)
   cb.current = onFrame
 
@@ -70,7 +73,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
         if (!v || v.readyState < 2 || !poseRef.current || v.currentTime === lastVT) return
         lastVT = v.currentTime; vw = v.videoWidth; vh = v.videoHeight
         const t0 = performance.now()
-        poses = poseRef.current.detectForVideo(v, t0).landmarks
+        poses = tracking.read(v,t0)
         lm=poses[0]
         // read as many camera frames as the device manages (up to 60/s): more samples = smoother, faster hands
         nextAt = now + Math.max(10, (performance.now() - t0) * 1.1)
@@ -94,13 +97,11 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       const pts = s && s.length >= 29 ? s.map((_, i) => P(i)) : null
       let body: ScreenBody | null = null
       if (s && s.length >= 29) {
-        for (const [id, wr, ix] of [['L', 15, 19], ['R', 16, 20]] as const) {
-          const w = P(wr), i = P(ix)
-          // low visibility threshold: during a fast swing the wrist is blurred but its position is still usable
-          if (w.v < 0.08) continue
-          // a point just past the knuckles ≈ where the hand "touches" on screen
-          if (i.v >= 0.08) hands.push({ id, x: i.x + (i.x - w.x) * 0.35, y: i.y + (i.y - w.y) * 0.35 })
-          else hands.push({ id, x: w.x, y: w.y })
+        for (const [id, wr] of [['L',15],['R',16]] as const) {
+          const point=pointer(s,wr,vw/vh)
+          if(!point) continue
+          const x=point.x*vw*sc+ox
+          hands.push({id,x:mirror?cw-x:x,y:point.y*vh*sc+oy})
         }
         const a = P(11), b = P(12), n = P(0)
         if (a.v >= 0.5 && b.v >= 0.5) body = { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, S: Math.max(30, Math.hypot(a.x - b.x, a.y - b.y)), noseY: n.v >= 0.5 ? n.y : null }
@@ -115,5 +116,5 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
     return () => cancelAnimationFrame(raf)
   }, [phase, facing, topInset])
 
-  return { duo, align, videoRef, boxRef, phase, err, loadPct, start }
+  return { tracking, duo, align, videoRef, boxRef, phase, err, loadPct, start }
 }

@@ -1,3 +1,4 @@
+import { useTracking, TrackingNotice } from '../lib/useTracking'
 import { Lesson } from '../components/Lesson'
 import { Align, useAlign } from '../components/Align'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -69,7 +70,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   const qiRef = useRef(0)
   const settingsRef = useRef(settings)
   settingsRef.current = settings
-  const lastBodySeen = useRef(0)
+  const tracking=useTracking(['waiting','prompt','success'].includes(phase),videoRef,streamRef,poseRef,settings.facing)
 
   const q = queue[qi]
   const act = q ? ACTIONS[q.action] : ACTIONS.head
@@ -266,7 +267,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
       if (!videoRef.current) { stream?.getTracks().forEach(t=>t.stop()); return }
       const v = videoRef.current!
       if (stream) { v.srcObject = stream; await v.play().catch(() => {}) }
-      lastBodySeen.current = 0
+
       setPhase('waiting')
       void say(mode === 'en' ? "Let's play! Stand in front of the camera." : 'カメラの 前に 立ってね！', mode === 'en' ? 'en' : 'ja')
     } catch (e) {
@@ -295,7 +296,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     let nextAt = 0
     let lastUi = 0
     let frames = 0, fpsT = performance.now(), fps = 0
-    let handFrame = 0
+    let handSeen = 0
     let cachedHands: HandSet[] | undefined
     const anchor = new FaceAnchor()
 
@@ -315,14 +316,20 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
         lastVideoTime = v.currentTime
         w = v.videoWidth; h = v.videoHeight
         const t0 = performance.now()
-        const res = poseRef.current.detectForVideo(v, t0)
-        lm = res.landmarks[0]
+        lm = tracking.read(v,t0)[0]
         const qq = queueRef.current[qiRef.current]
         if (qq && ACTIONS[qq.action].fine && handRef.current && phaseRef.current === 'prompt') {
           // every frame while a face-touch question is up (fingertips near the face move fast)
-          const hr = handRef.current.detectForVideo(v, t0 + 0.5)
-          const found = handsFromLandmarker(hr.landmarks, w, h)
-          if (found.length) { cachedHands = found; handFrame = 0 } else if (++handFrame > 4) cachedHands = undefined
+          try {
+            const hr = handRef.current.detectForVideo(v, t0 + 0.5)
+            const found = handsFromLandmarker(hr.landmarks, w, h)
+            if (found.length) { cachedHands = found; handSeen = now }
+            else if (now-handSeen>120) cachedHands = undefined
+          } catch {
+            // Pose still provides finger estimates when the optional detector fails.
+            cachedHands = undefined
+            handRef.current = null
+          }
         } else cachedHands = undefined
         const cost = performance.now() - t0
         nextAt = now + Math.max(30, cost * 1.4) // stay responsive on slow phones
@@ -425,6 +432,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
         <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full object-cover" style={{ transform: settings.facing === 'user' ? 'scaleX(-1)' : undefined }} />
         <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
 
+        <TrackingNotice tracking={tracking}/>
         {/* question card */}
         <AnimatePresence mode="wait">
           {q && (phase === 'prompt' || phase === 'success') && (

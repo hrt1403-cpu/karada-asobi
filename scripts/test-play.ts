@@ -32,3 +32,23 @@ assert.deepEqual(duo.hands.map(h=>h.id),['L','R','2L','2R'])
 assert.equal(duo.hands[0].x,250)
 assert.equal(pairFrame([left,right],false,1000,500,0).hands[2].x,750)
 console.log('Two-player checks passed')
+import { pointer } from '../src/lib/pointer'
+const pose=Array.from({length:33},()=>({x:.5,y:.5,visibility:1}))
+pose[11].x=.4
+pose[12].x=.6
+pose[19].x=.56
+assert.ok(Math.abs(pointer(pose,15,1)!.x-.581)<.001)
+pose[19].x=.98
+pose[17].x=.53
+pose[21].x=.55
+assert.equal(pointer(pose,15,1)!.x,.54)
+pose[21].visibility=.01
+assert.equal(pointer(pose,15,1)!.x,.5)
+pose[15].visibility=0
+assert.equal(pointer(pose,15,1),null)
+console.log('Occlusion and fingertip outlier checks passed')
+import { Smoother } from '../src/lib/detect'
+const smooth = new Smoother()
+smooth.push([{x:.1,y:.5,visibility:.05}])
+assert.equal(smooth.push([{x:.9,y:.6,visibility:.95}])![0].x,.9)
+console.log('Recovered joint position check passed')

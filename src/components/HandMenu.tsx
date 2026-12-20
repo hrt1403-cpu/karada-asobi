@@ -1,3 +1,4 @@
+import { TrackingNotice } from '../lib/useTracking'
 import { useEffect, useRef } from 'react'
 import { useStore } from '../App'
 import { useCameraPose } from '../lib/useCameraPose'
@@ -55,6 +56,7 @@ export function HandMenu() {
     </div>
     {cam.phase!=='ready' && <div className="fixed inset-0 z-40 grid place-items-center bg-indigo-950/90 text-xl font-black text-white">{cam.phase==='error'?'カメラを ひらけないよ':'ての じゅんび ちゅう…'}</div>}
     {cam.phase==='ready' && !cam.align.done && <div className="fixed inset-0 z-40 bg-indigo-950/70"><Align hint={cam.align.hint} skip={cam.align.skip}/></div>}
+    <TrackingNotice tracking={cam.tracking}/>
     <button data-touch className="fixed bottom-1 right-2 z-50 rounded-full bg-indigo-950 px-3 py-1 text-sm font-bold text-white" onClick={()=>setRemote(false)}>カメラを とめる</button>
   </>
 }

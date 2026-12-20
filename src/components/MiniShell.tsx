@@ -1,3 +1,4 @@
+import { TrackingNotice, type useTracking } from '../lib/useTracking'
 import { Align, useAlign } from './Align'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../App'
@@ -28,7 +29,7 @@ export interface ShellProps {
   bubble: string
   bounce: number
   canvasRef: RefObject<HTMLCanvasElement>
-  cam: { duo:boolean; align: ReturnType<typeof useAlign>; videoRef: RefObject<HTMLVideoElement>; boxRef: RefObject<HTMLDivElement>; phase: CamPhase; err: CamError | null; loadPct: number; start: () => void }
+  cam: { tracking:ReturnType<typeof useTracking>; duo:boolean; align: ReturnType<typeof useAlign>; videoRef: RefObject<HTMLVideoElement>; boxRef: RefObject<HTMLDivElement>; phase: CamPhase; err: CamError | null; loadPct: number; start: () => void }
   mirror: boolean
   glRef: RefObject<HTMLCanvasElement>
   gameView: boolean
@@ -82,6 +83,7 @@ export function MiniShell(p: ShellProps) {
         <canvas ref={p.glRef} className="pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={p.canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
         {p.children}
+        <TrackingNotice tracking={cam.tracking}/>
 
         <AnimatePresence mode="wait">
           {p.prompt && (

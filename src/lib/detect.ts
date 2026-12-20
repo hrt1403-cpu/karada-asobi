@@ -388,9 +388,10 @@ export class Smoother {
   push(lm: LM[] | undefined): LM[] | undefined {
     if (!lm) { this.prev = null; return undefined }
     if (!this.prev || this.prev.length !== lm.length) { this.prev = lm.map(l => ({ ...l })); return this.prev }
-    const a = this.a
     this.prev = lm.map((l, i) => {
       const q = this.prev![i]
+      // Never blend a newly visible joint with its low-confidence hidden position.
+      const a = (q.visibility ?? 1) < HAND_VIS ? 1 : this.a
       return { x: q.x + (l.x - q.x) * a, y: q.y + (l.y - q.y) * a, z: l.z, visibility: l.visibility }
     })
     return this.prev

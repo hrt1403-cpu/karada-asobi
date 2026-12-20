@@ -53,17 +53,28 @@ async function create<T>(make: (delegate: 'GPU' | 'CPU') => Promise<T>): Promise
   }
 }
 
-export function loadPose(onProgress?: Progress, duo=false): Promise<PoseLandmarker> {
+// Keep model bytes in memory so a lost WebGL context can recover without a network request.
+let poseBytes: Uint8Array | undefined
+export async function restartPose(old:PoseLandmarker|null,duo:boolean) {
+  if(duo) pairPromise=null
+  else posePromise=null
+  try { old?.close() } catch { /* GPU context already lost */ }
+  return loadPose(undefined,duo,true)
+}
+
+export function loadPose(onProgress?: Progress, duo=false, cpuOnly=false): Promise<PoseLandmarker> {
   let pending=duo?pairPromise:posePromise
   if (!pending) {
     pending = (async () => {
       fileset ??= FilesetResolver.forVisionTasks(WASM)
-      const [fs, buf] = await Promise.all([fileset, fetchModel(MODELS.pose, onProgress)])
-      return create(delegate => PoseLandmarker.createFromOptions(fs, {
-        baseOptions: { modelAssetBuffer: buf, delegate },
+      const [fs, buf] = await Promise.all([fileset, poseBytes ?? fetchModel(MODELS.pose, onProgress)])
+      poseBytes=buf
+      const make=(delegate:'GPU'|'CPU')=>PoseLandmarker.createFromOptions(fs, {
+        baseOptions: { modelAssetBuffer: buf.slice(), delegate },
         runningMode: 'VIDEO', numPoses: duo?2:1,
         minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
-      }))
+      })
+      return cpuOnly ? make("CPU") : create(make)
     })()
     if(duo) pairPromise=pending
     else posePromise=pending
