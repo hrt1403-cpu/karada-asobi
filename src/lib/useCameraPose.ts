@@ -1,3 +1,4 @@
+import { useAlign } from '../components/Align'
 // Shared camera + Pose loop for the mini-games. Gives each frame the child's hands and body in
 // SCREEN coordinates (mirrored like the preview), so games can hit-test objects drawn on screen.
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -17,6 +18,7 @@ const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mo
  * (In camera view the overlay must match the full-screen video.)
  */
 export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0) {
+  const align = useAlign()
   const videoRef = useRef<HTMLVideoElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const [phase, setPhase] = useState<CamPhase>('intro')
@@ -90,11 +92,12 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       }
       // test harness: screen-space hands injected directly
       const mh = MOCK ? (window as unknown as { __mockHands?: ScreenHand[] }).__mockHands : undefined
+      if (!mh && !align.check(lm, mirror, vw/vh, now)) hands.length = 0
       cb.current({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch, pts })
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
   }, [phase, facing, topInset])
 
-  return { videoRef, boxRef, phase, err, loadPct, start }
+  return { align, videoRef, boxRef, phase, err, loadPct, start }
 }

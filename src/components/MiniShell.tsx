@@ -1,3 +1,4 @@
+import { Align, useAlign } from './Align'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type ReactNode, type RefObject } from 'react'
 import { Mascot, type Mood } from './Mascot'
@@ -26,7 +27,7 @@ export interface ShellProps {
   bubble: string
   bounce: number
   canvasRef: RefObject<HTMLCanvasElement>
-  cam: { videoRef: RefObject<HTMLVideoElement>; boxRef: RefObject<HTMLDivElement>; phase: CamPhase; err: CamError | null; loadPct: number; start: () => void }
+  cam: { align: ReturnType<typeof useAlign>; videoRef: RefObject<HTMLVideoElement>; boxRef: RefObject<HTMLDivElement>; phase: CamPhase; err: CamError | null; loadPct: number; start: () => void }
   mirror: boolean
   glRef: RefObject<HTMLCanvasElement>
   gameView: boolean
@@ -88,13 +89,7 @@ export function MiniShell(p: ShellProps) {
         </AnimatePresence>
 
         {p.waiting && cam.phase === 'ready' && (
-          <div className="absolute inset-0 grid place-items-center bg-black/30 p-6 text-center">
-            <div>
-              <p className="text-2xl font-black">カメラの まえに たってね</p>
-              <p className="mt-1 font-bold opacity-90">てが うつると はじまるよ</p>
-              <button onClick={() => { tapFx(); p.onBegin() }} className="mt-4 rounded-full bg-white/20 px-5 py-2 font-black">すぐ はじめる</button>
-            </div>
-          </div>
+          <Align hint={cam.align.hint} skip={()=>{cam.align.skip(); p.onBegin()}}/>
         )}
         {cam.phase === 'intro' && <CameraIntro onStart={() => { tapFx(); cam.start() }} />}
         {cam.phase === 'loading' && (

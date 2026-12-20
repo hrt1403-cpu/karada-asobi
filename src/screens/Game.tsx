@@ -1,3 +1,4 @@
+import { Align, useAlign } from '../components/Align'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PoseLandmarker, type HandLandmarker } from '@mediapipe/tasks-vision'
@@ -40,6 +41,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   const queueRef = useRef(queue)
   queueRef.current = queue
   const [qi, setQi] = useState(0)
+  const align = useAlign()
   const [phase, setPhaseState] = useState<Phase>('intro')
   const phaseRef = useRef<Phase>('intro')
   const setPhase = (p: Phase) => { phaseRef.current = p; setPhaseState(p) }
@@ -283,7 +285,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     let handFrame = 0
     let cachedHands: HandSet[] | undefined
     const anchor = new FaceAnchor()
-    let waitingSince = 0
+
     let lastClaps = 0, lastProgress = 0
     const loop = () => {
       raf = requestAnimationFrame(loop)
@@ -320,7 +322,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
 
       const ph = phaseRef.current
       if (ph === 'waiting') {
-        if (body?.hasUpper) { waitingSince ||= now; if (now - waitingSince > 900) ask(0) } else waitingSince = 0
+        if (align.check(lm, settingsRef.current.facing === 'user', w/h, now)) ask(0)
       }
       let r = { progress: 0, missing: 'none' as Missing, claps: 0 }
       if (ph === 'prompt' && now - stats.current.askedAt > 300) {
@@ -452,16 +454,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
         {q?.action === 'clap' && phase === 'prompt' && (
           <div className="absolute right-3 top-1/2 rounded-2xl bg-white px-3 py-1 text-2xl font-black text-ink">パン {ui.claps}/2</div>
         )}
-        {phase === 'waiting' && (
-          <div className="absolute inset-0 grid place-items-center bg-black/25 p-6 text-center">
-            <div>
-              <div className="mx-auto w-fit rounded-[26px] bg-white/95 p-3"><BodyFigure action="idle" size={90} /></div>
-              <p className="mt-3 text-2xl font-black">カメラの まえに たってね</p>
-              <p className="mt-1 font-bold opacity-90">あたまから おなかまで うつると はじまるよ</p>
-              <button onClick={() => { tapFx(); ask(0) }} className="mt-4 rounded-full bg-white/20 px-5 py-2 font-black">すぐ はじめる</button>
-            </div>
-          </div>
-        )}
+        {phase === 'waiting' && <Align hint={align.hint} skip={()=>ask(0)}/>}
         {phase === 'intro' && <CameraIntro onStart={start} />}
         {phase === 'loading' && (
           <div className="absolute inset-0 grid place-items-center bg-[#2C3B73]/90 p-6 text-center">
