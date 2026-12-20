@@ -6,6 +6,12 @@ import { burst } from '../lib/fx'
 type Points = NonNullable<Frame['pts']>
 const core = [11, 12, 23, 24, 25, 26]
 const watched = [0, ...core, 13, 14, 15, 16, 27, 28]
+// Normalize by shoulder width so small steps work at different camera distances.
+function liftedFoot(p: Points, S: number) {
+  const d = (p[25].y - p[23].y - (p[26].y - p[24].y)) / S
+  return Math.abs(d) > 0.08 ? Math.sign(d) : 0
+}
+
 export class Daruma extends Run {
   steps = 0
   goal = 16
@@ -14,6 +20,9 @@ export class Daruma extends Run {
   private lastFrame = -1
   private baseline?: Points
   private suspect = 0
+  private watchedFoot = 0
+  private watchedSteps = 0
+  private watchedAt = 0
   private lastFoot = 0
   private lastStep = -2
   private lastCall = -1
@@ -56,9 +65,8 @@ export class Daruma extends Run {
       }
       return
     }
-    const d = (p[25].y - p[23].y - (p[26].y - p[24].y)) / S
-    const side = Math.sign(d)
-    if (Math.abs(d) > 0.175 && side !== this.lastFoot && this.session - this.lastStep > 0.22) {
+    const side = liftedFoot(p, S)
+    if (side && side !== this.lastFoot && this.session - this.lastStep > 0.22) {
       this.lastFoot = side
       this.steps++
       this.score += 10
@@ -69,8 +77,18 @@ export class Daruma extends Run {
   }
   private freeze(p: Points, S: number, now: number) {
     if (!this.baseline) {
+      this.watchedFoot = 0
+      this.watchedSteps = 0
+      this.watchedAt = now - 200
       this.baseline = p.map((a) => ({ ...a }))
       return
+    }
+    // Ignore a settling step, but catch repeated alternating small steps.
+    const foot = liftedFoot(p, S)
+    if (foot && foot !== this.watchedFoot && now - this.watchedAt >= 200) {
+      this.watchedFoot = foot
+      this.watchedAt = now
+      this.watchedSteps++
     }
     const moved = watched.some((i) => {
       const a = p[i],
@@ -80,11 +98,11 @@ export class Daruma extends Run {
         this.baseline![i] = { ...a }
         return false
       }
-      return Math.hypot(a.x - b.x, a.y - b.y) > S * (i === 15 || i === 16 || i >= 27 ? 0.23 : 0.135)
+      return Math.hypot(a.x - b.x, a.y - b.y) > S * (i === 15 || i === 16 || i >= 27 ? 0.4 : 0.24)
     })
     if (!moved) this.suspect = 0
     else if (!this.suspect) this.suspect = now
-    else if (now - this.suspect >= 85) {
+    if (this.watchedSteps >= 3 || (this.suspect && now - this.suspect >= 220)) {
       this.outcome = 'out'
       this.misses = 1
       this.call('みつかっちゃった！ もういっかい！')
@@ -141,7 +159,7 @@ export class Daruma extends Run {
         if (f.now !== this.lastFrame) {
           this.lastFrame = f.now
           if (!this.stopped) this.move(p, b.S)
-          else if (!turning && s >= walk + 0.16) this.freeze(p, b.S, f.now)
+          else if (!turning && s >= walk + 0.38) this.freeze(p, b.S, f.now)
         }
         if (!this.stopped) {
           this.bots[0] = Math.min(8.25, this.bots[0] + dt * (0.82 + 0.19 * Math.sin(this.time * 3)))

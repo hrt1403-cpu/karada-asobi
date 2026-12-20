@@ -220,13 +220,13 @@ assert.equal(solo.score, 0, 'an early jump cannot clear a later hurdle')
 assert.equal(solo.misses, 12)
 
 import { Daruma } from '../src/arcade/daruma'
-function march(game: Daruma, knee = 0, hand = false, shift = 0) {
+function march(game: Daruma, knee = 0, hand = false, shift = 0, lift = 30) {
   const pts = Array.from({ length: 33 }, (_, i) => ({
     x: i === 11 ? 150 : i === 12 ? 250 : 200,
     y: (i <= 12 ? 200 : i >= 25 ? 390 : 300) + shift,
     v: 1,
   }))
-  if (knee) pts[knee].y -= 30
+  if (knee) pts[knee].y -= lift
   if (hand) pts[15].y = 200
   game.frame = {
     body: { cx: 200, cy: 200 + shift, S: 100, noseY: null },
@@ -243,8 +243,8 @@ for (let i = 0; i < 380; i++) march(still, 25, false, i % 4)
 assert.equal(still.steps, 1)
 assert.equal(still.outcome, undefined)
 const caught = new Daruma('daruma', 'ja')
-for (let i = 0; i < 220; i++) march(caught)
-for (let i = 0; i < 12; i++) march(caught, 0, true)
+for (let i = 0; i < 230; i++) march(caught)
+for (let i = 0; i < 20; i++) march(caught, 0, true)
 assert.equal(caught.outcome, 'out')
 const chase = new Daruma('daruma', 'ja')
 for (let i = 0; i < 13; i++) for (let j = 0; j < 15; j++) march(chase, 25 + (i % 2))
@@ -256,3 +256,18 @@ assert.equal(chase.outcome, undefined)
 march(chase, 0, true)
 march(chase, 0, true)
 assert.equal(chase.outcome, 'win')
+
+const gentle = new Daruma('daruma', 'ja')
+for (let i = 0; i < 60; i++) march(gentle, 25 + (i % 2), false, 0, 4)
+assert.equal(gentle.steps, 0)
+for (let i = 0; i < 6; i++)
+  for (let j = 0; j < 20; j++) march(gentle, 25 + (i % 2), false, 0, 10)
+assert.equal(gentle.steps, 6)
+for (let i = 0; i < 50; i++) march(gentle, 0, i >= 16 && i < 36)
+for (let i = 0; i < 50; i++) march(gentle, 0, i < 9, 18)
+assert.equal(gentle.outcome, undefined)
+const walking = new Daruma('daruma', 'ja')
+for (let i = 0; i < 230; i++) march(walking)
+for (let i = 0; i < 60; i++) march(walking, 25 + (Math.floor(i / 20) % 2), false, 0, 10)
+assert.equal(walking.outcome, 'out')
+console.log('Daruma light steps, settling, sway and continued walking passed')
