@@ -8,7 +8,13 @@ export function unlockAudio() {
   try {
     if (!ctx) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-      ctx = new AC()
+      ctx = new AC({latencyHint:'interactive'})
+      const resume = () => {
+        if (!document.hidden && ctx && ctx.state!=='running' && ctx.state!=='closed') void ctx.resume().catch(()=>{})
+      }
+      document.addEventListener('visibilitychange',resume)
+      window.addEventListener('pageshow',resume)
+      document.addEventListener('pointerdown',resume)
       master = ctx.createGain()
       master.gain.value = vol
       master.connect(ctx.destination)
@@ -17,11 +23,11 @@ export function unlockAudio() {
   } catch { /* audio unavailable */ }
 }
 
-export function setVolume(v: number) { vol = v; if (master) master.gain.value = v }
+export function setVolume(v: number) { vol = v; if (master) master.gain.setTargetAtTime(v,master.context.currentTime,.02) }
 
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', gain = 0.25, slideTo?: number) {
   if (!ctx || !master) return
-  const t = ctx.currentTime + at
+  const t = ctx.currentTime + at + 0.012
   const o = ctx.createOscillator()
   const g = ctx.createGain()
   o.type = type

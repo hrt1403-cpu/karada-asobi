@@ -1,3 +1,4 @@
+import {layerRatio} from './quality'
 // Canvas effects shared by the mini-games: hand cursors, particles, floating text.
 import type { ScreenHand } from './useCameraPose'
 
@@ -73,7 +74,7 @@ export class HandCursors {
 }
 
 export function fitCanvas(c: HTMLCanvasElement) {
-  const cw = c.clientWidth, ch = c.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1)
+  const cw = c.clientWidth, ch = c.clientHeight, dpr = layerRatio(c)
   if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr) }
   const g = c.getContext('2d')!
   g.setTransform(dpr, 0, 0, dpr, 0, 0)

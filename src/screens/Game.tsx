@@ -1,3 +1,4 @@
+import type { Detector } from '../lib/poseWorker'
 import { useTracking, TrackingNotice } from '../lib/useTracking'
 import { Lesson } from '../components/Lesson'
 import { Align, useAlign } from '../components/Align'
@@ -63,7 +64,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
-  const poseRef = useRef<PoseLandmarker | null>(null)
+  const poseRef = useRef<Detector | null>(null)
   const handRef = useRef<HandLandmarker | null>(null)
   const tracker = useRef(new Tracker('head', 0.5, st.pool, settings.sensitivity === 'easy' ? 1.2 : 1))
   const smoother = useRef(new Smoother(0.55))
@@ -167,7 +168,6 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   const onSuccess = useCallback(async () => {
     if (phaseRef.current !== 'prompt') return
     setPhase('success')
-    stopSpeech()
     const s = stats.current
     const qq = queueRef.current[qiRef.current]
     s.streak++
@@ -296,7 +296,7 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     let nextAt = 0
     let lastUi = 0
     let frames = 0, fpsT = performance.now(), fps = 0
-    let handSeen = 0
+    let handSeen = 0, nextHand = 0
     let cachedHands: HandSet[] | undefined
     const anchor = new FaceAnchor()
 
@@ -312,27 +312,30 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
         lm = (window as unknown as { __mockPose?: LM[] }).__mockPose
         w = 480; h = 640
       } else {
-        if (!v || v.readyState < 2 || !poseRef.current || v.currentTime === lastVideoTime) return
+        if (!v || v.readyState < 2 || !poseRef.current || (!poseRef.current.background && v.currentTime === lastVideoTime)) return
         lastVideoTime = v.currentTime
         w = v.videoWidth; h = v.videoHeight
         const t0 = performance.now()
-        lm = tracking.read(v,t0)[0]
+        const sample=tracking.read(v,t0)
+        if(!sample) return
+        lm=sample[0]
         const qq = queueRef.current[qiRef.current]
         if (qq && ACTIONS[qq.action].fine && handRef.current && phaseRef.current === 'prompt') {
-          // every frame while a face-touch question is up (fingertips near the face move fast)
-          try {
+          // Keep pose updates flowing between more expensive fingertip samples.
+          if (now >= nextHand) try {
             const hr = handRef.current.detectForVideo(v, t0 + 0.5)
+            nextHand = now + Math.max(48,(performance.now()-t0)*2)
             const found = handsFromLandmarker(hr.landmarks, w, h)
             if (found.length) { cachedHands = found; handSeen = now }
-            else if (now-handSeen>120) cachedHands = undefined
           } catch {
             // Pose still provides finger estimates when the optional detector fails.
             cachedHands = undefined
             handRef.current = null
           }
+          if(now-handSeen>120) cachedHands = undefined
         } else cachedHands = undefined
         const cost = performance.now() - t0
-        nextAt = now + Math.max(30, cost * 1.4) // stay responsive on slow phones
+        nextAt = now + Math.max(poseRef.current.background ? 12 : 30, cost * 1.4) // stay responsive on slow phones
       }
       frames++
       if (now - fpsT > 1000) { fps = frames; frames = 0; fpsT = now }
@@ -358,8 +361,8 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
     const draw = (lm: LM[] | undefined, vw: number, vh: number) => {
       const c = canvasRef.current, box = boxRef.current
       if (!c || !box) return
-      const cw = box.clientWidth, ch = box.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1)
-      if (c.width !== cw * dpr || c.height !== ch * dpr) { c.width = cw * dpr; c.height = ch * dpr }
+      const cw = box.clientWidth, ch = box.clientHeight, dpr = Math.min(1.25, window.devicePixelRatio || 1)
+      if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr) }
       const g = c.getContext('2d')!
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       g.clearRect(0, 0, cw, ch)

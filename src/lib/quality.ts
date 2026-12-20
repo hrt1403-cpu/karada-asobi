@@ -16,3 +16,19 @@ export class Quality {
     return target
   }
 }
+
+// Cap the transparent effects layer separately on high-density screens.
+const layers=new WeakMap<HTMLCanvasElement,{quality:Quality;last:number;ratio:number}>()
+export function layerRatio(c:HTMLCanvasElement){
+  const now=performance.now()
+  let state=layers.get(c)
+  if(!state){
+    const ratio=Math.min(1.5,window.devicePixelRatio||1)
+    state={quality:new Quality(ratio),last:now,ratio}
+    layers.set(c,state)
+  }
+  const dt=now-state.last
+  state.last=now
+  state.ratio=state.quality.sample(dt,state.ratio)
+  return state.ratio
+}

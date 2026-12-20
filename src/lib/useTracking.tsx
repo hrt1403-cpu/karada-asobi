@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react'
-import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { Detector } from './poseWorker'
 import { openCamera, restartPose } from './vision'
 
 type Status = '' | 'hands' | 'missing' | 'repair' | 'retry' | 'camera'
 export function useTracking(active:boolean, video:RefObject<HTMLVideoElement>,
-  stream:MutableRefObject<MediaStream|null>, pose:MutableRefObject<PoseLandmarker|null>,
+  stream:MutableRefObject<MediaStream|null>, pose:MutableRefObject<Detector|null>,
   facing:'user'|'environment', duo=false, watchHands=false) {
   const [status, setStatus] = useState<Status>('')
   const retry = useRef(()=>{})
@@ -94,7 +94,9 @@ export function useTracking(active:boolean, video:RefObject<HTMLVideoElement>,
     const s=state.current
     if(!pose.current || s.busy || document.hidden) return []
     try {
-      const poses=pose.current.detectForVideo(v,now).landmarks
+      const sample=pose.current.detectForVideo(v,now)
+      if(!sample) return null
+      const poses=sample.landmarks
       const visible=poses.filter(p=>p.length>=29 && [0,11,12].some(i=>(p[i].visibility??1)>.4))
       // Exact repetitions across several fresh video frames indicate a stuck result.
       // A still player normally has small variations in the raw, unsmoothed landmarks.

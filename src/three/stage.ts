@@ -21,7 +21,7 @@ export class Stage3D {
   constructor(canvas: HTMLCanvasElement, kind: WorldKind | null) {
     this.canvas = canvas
     this.kind = kind
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: window.devicePixelRatio < 1.5, alpha: true, powerPreference: 'high-performance' })
     this.dpr = Math.min(1.25, window.devicePixelRatio || 1)
     this.quality = new Quality(this.dpr)
     this.renderer.setPixelRatio(this.dpr)
@@ -126,7 +126,6 @@ export class Stage3D {
       }
     }
     this.lastT = now
-    this.renderer.clear()
     this.renderer.render(this.play, this.camera)
   }
 

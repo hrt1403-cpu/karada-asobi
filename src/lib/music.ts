@@ -1,3 +1,4 @@
+import { AudioQueue } from './audioQueue'
 // An original, kid-friendly song synthesised with WebAudio (no recorded or copyrighted music).
 // I–vi–IV–V in C major, pentatonic melody, 104 BPM, 28 bars (~65 s). Everything is scheduled on the
 // AudioContext clock, and the game reads that same clock, so notes stay in sync with the music.
@@ -26,6 +27,7 @@ export interface Playable { play(delay?: number): void; stop(): void; now(): num
 
 /** The original song “Starry Party”. */
 export class Song implements Playable {
+  private queue = new AudioQueue()
   private bus: GainNode
   private noise: AudioBuffer
   start = 0
@@ -52,15 +54,19 @@ export class Song implements Playable {
     return g
   }
   private osc(type: OscillatorType, f: number, t: number, dur: number, peak: number, attack?: number, slideTo?: number) {
-    const o = this.ctx.createOscillator()
-    o.type = type; o.frequency.setValueAtTime(f, t)
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur * 0.8)
-    o.connect(this.env(t, dur, peak, attack)); o.start(t); o.stop(t + dur + 0.05)
+    this.queue.add(t,()=>{
+      const o = this.ctx.createOscillator()
+      o.type = type; o.frequency.setValueAtTime(f, t)
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur * 0.8)
+      o.connect(this.env(t, dur, peak, attack)); o.start(t); o.stop(t + dur + 0.05)
+    })
   }
   private hit(t: number, dur: number, peak: number, filter: BiquadFilterType, freq: number) {
-    const s = this.ctx.createBufferSource(); s.buffer = this.noise
-    const f = this.ctx.createBiquadFilter(); f.type = filter; f.frequency.value = freq
-    s.connect(f).connect(this.env(t, dur, peak, 0.002)); s.start(t); s.stop(t + dur + 0.05)
+    this.queue.add(t,()=>{
+      const s = this.ctx.createBufferSource(); s.buffer = this.noise
+      const f = this.ctx.createBiquadFilter(); f.type = filter; f.frequency.value = freq
+      s.connect(f).connect(this.env(t, dur, peak, 0.002)); s.start(t); s.stop(t + dur + 0.05)
+    })
   }
   kick(t: number) { this.osc('sine', 150, t, 0.28, 0.9, 0.003, 45) }
   snare(t: number) { this.hit(t, 0.16, 0.35, 'bandpass', 1800); this.osc('triangle', 220, t, 0.1, 0.2) }
@@ -106,8 +112,10 @@ export class Song implements Playable {
         this.kick(t0); this.hat(t0, true)
       }
     }
+    this.queue.start(this.ctx)
   }
   stop() {
+    this.queue.stop()
     const g = this.bus.gain
     g.cancelScheduledValues(this.ctx.currentTime)
     g.setValueAtTime(g.value, this.ctx.currentTime)

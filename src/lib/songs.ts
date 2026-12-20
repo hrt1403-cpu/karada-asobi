@@ -1,3 +1,4 @@
+import { AudioQueue } from './audioQueue'
 // Song library for リズム スター. Besides the original song, these are NEW instrumental arrangements of
 // public-domain melodies (composers long deceased / traditional): Twinkle Twinkle Little Star (French
 // traditional), かえるのうた (German folk melody), Jingle Bells (J. Pierpont, 1857), Ode to Joy
@@ -53,6 +54,7 @@ const INTRO_BARS = 2
 
 /** Arrangement engine for the public-domain melodies: count-in, drums by style, bass, pad, melody. */
 class ArrangedSong implements Playable {
+  private queue = new AudioQueue()
   private bus: GainNode
   private noise: AudioBuffer
   private evs: Ev[]
@@ -75,16 +77,20 @@ class ArrangedSong implements Playable {
     g.connect(dest); return g
   }
   private osc(type: OscillatorType, f: number, t: number, dur: number, peak: number, attack?: number, slideTo?: number, lowpass?: number) {
-    const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t)
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur * 0.8)
-    let node: AudioNode = o
-    if (lowpass) { const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lowpass; o.connect(lp); node = lp }
-    node.connect(this.env(t, dur, peak, attack)); o.start(t); o.stop(t + dur + 0.05)
+    this.queue.add(t,()=>{
+      const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t)
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur * 0.8)
+      let node: AudioNode = o
+      if (lowpass) { const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lowpass; o.connect(lp); node = lp }
+      node.connect(this.env(t, dur, peak, attack)); o.start(t); o.stop(t + dur + 0.05)
+    })
   }
   private hit(t: number, dur: number, peak: number, type: BiquadFilterType, freq: number) {
-    const s = this.ctx.createBufferSource(); s.buffer = this.noise
-    const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq
-    s.connect(f).connect(this.env(t, dur, peak, 0.002)); s.start(t); s.stop(t + dur + 0.05)
+    this.queue.add(t,()=>{
+      const s = this.ctx.createBufferSource(); s.buffer = this.noise
+      const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq
+      s.connect(f).connect(this.env(t, dur, peak, 0.002)); s.start(t); s.stop(t + dur + 0.05)
+    })
   }
   private kick(t: number, v = 0.9) { this.osc('sine', 150, t, 0.28, v, 0.003, 45) }
   private snare(t: number) { this.hit(t, 0.16, 0.33, 'bandpass', 1800); this.osc('triangle', 220, t, 0.1, 0.18) }
@@ -143,8 +149,10 @@ class ArrangedSong implements Playable {
     const tEnd = this.start + (INTRO_BARS * 4 + loops * this.loopBeats) * B
     for (const m of [60, 64, 67, 72]) this.osc('triangle', hz(m), tEnd, 3 * B, 0.16, 0.01)
     this.kick(tEnd); this.hat(tEnd, 0.15)
+    this.queue.start(this.ctx)
   }
   stop() {
+    this.queue.stop()
     const g = this.bus.gain, t = this.ctx.currentTime
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.15)
     setTimeout(() => this.bus.disconnect(), 300)

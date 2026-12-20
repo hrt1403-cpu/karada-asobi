@@ -5,7 +5,7 @@ import { useAlign } from '../components/Align'
 // Shared camera + Pose loop for the mini-games. Gives each frame the child's hands and body in
 // SCREEN coordinates (mirrored like the preview), so games can hit-test objects drawn on screen.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { Detector } from './poseWorker'
 import type { LM } from './detect'
 import { camErrorKind, loadPose, openCamera, type CamError } from './vision'
 
@@ -27,7 +27,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
   const [phase, setPhase] = useState<CamPhase>('intro')
   const [err, setErr] = useState<CamError | null>(null)
   const [loadPct, setLoadPct] = useState(0)
-  const poseRef = useRef<PoseLandmarker | null>(null)
+  const poseRef = useRef<Detector | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const tracking=useTracking(phase==='ready',videoRef,streamRef,poseRef,facing,duo,true)
   const cb = useRef(onFrame)
@@ -70,13 +70,15 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
         poses=(window as unknown as {__mockPair?:LM[][]}).__mockPair??[]
         lm = (window as unknown as { __mockPose?: LM[] }).__mockPose
       } else {
-        if (!v || v.readyState < 2 || !poseRef.current || v.currentTime === lastVT) return
+        if (!v || v.readyState < 2 || !poseRef.current || (!poseRef.current.background && v.currentTime === lastVT)) return
         lastVT = v.currentTime; vw = v.videoWidth; vh = v.videoHeight
         const t0 = performance.now()
-        poses = tracking.read(v,t0)
+        const sample=tracking.read(v,t0)
+        if(!sample) return
+        poses=sample
         lm=poses[0]
         // read as many camera frames as the device manages (up to 60/s): more samples = smoother, faster hands
-        nextAt = now + Math.max(10, (performance.now() - t0) * 1.1)
+        nextAt = now + Math.max(15, (performance.now() - t0) * 1.6)
       }
       const cw = box.clientWidth, ch = box.clientHeight
       const s = lm // raw: the hand tracker does its own adaptive smoothing (no added lag)

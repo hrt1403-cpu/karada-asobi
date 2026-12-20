@@ -41,32 +41,66 @@ export function pickVoice(lang: Lang, uri: string): SpeechSynthesisVoice | undef
 
 export interface SpeakOpts { lang: Lang; volume: number; rate: number; voiceURI?: string; enabled: boolean }
 
-let token = 0
+type Line = {text:string; options:SpeakOpts; resolve:()=>void}
+let pending: Line | undefined
+let current: Line | undefined
+let watchdog: number | undefined
+let cancelledAt = -Infinity
 
-/** Speak text; resolves when finished (or after a safety timeout). Cancels anything currently speaking. */
-export function speak(text: string, o: SpeakOpts): Promise<void> {
-  const my = ++token
-  if (!synth || !o.enabled || o.volume <= 0) return Promise.resolve()
-  synth.cancel()
-  return new Promise(resolve => {
-    const u = new SpeechSynthesisUtterance(text)
-    u.lang = o.lang === 'en' ? 'en-US' : 'ja-JP'
-    const v = pickVoice(o.lang, o.voiceURI ?? '')
-    if (v) u.voice = v
-    u.volume = o.volume
-    u.rate = o.rate * (o.lang === 'en' ? 0.95 : 1)
-    u.pitch = 1.1
-    let done = false
-    const finish = () => { if (!done) { done = true; clearTimeout(timer); resolve() } }
-    const timer = setTimeout(finish, 1800 + text.length * 140)
-    u.onend = finish
-    u.onerror = finish
-    // Chrome sometimes drops an utterance queued in the same tick as cancel()
-    setTimeout(() => { if (my === token) synth.speak(u); else finish() }, 30)
+// Finish the spoken word. Keep only the newest pending event during a burst of hits.
+function playNext(){
+  if(!synth || current || !pending) return
+  const line=current=pending
+  pending=undefined
+  const {text,options:o}=line
+  const u=new SpeechSynthesisUtterance(text)
+  u.lang=o.lang==='en'?'en-US':'ja-JP'
+  const voice=pickVoice(o.lang,o.voiceURI??'')
+  if(voice) u.voice=voice
+  u.volume=o.volume
+  u.rate=o.rate*(o.lang === 'en' ? .95 : 1)
+  u.pitch=1.1
+  const finish=()=>{
+    if(current!==line)return
+    clearTimeout(watchdog)
+    current=undefined
+    line.resolve()
+    setTimeout(playNext,20)
+  }
+  u.onend=finish
+  u.onerror=finish
+  watchdog=window.setTimeout(()=>{
+    if(current!==line)return
+    finish()
+    cancelledAt=performance.now()
+    synth.cancel()
+  },3500+text.length*210/Math.max(.5,u.rate))
+  const start=()=>{
+    if(current!==line)return
+    try {synth.speak(u)} catch {finish()}
+  }
+  const delay=cancelledAt+40-performance.now()
+  if(delay>0)setTimeout(start,delay)
+  else start()
+}
+
+export function speak(text:string,options:SpeakOpts):Promise<void>{
+  if(!synth || !options.enabled || options.volume<=0)return Promise.resolve()
+  return new Promise(resolve=>{
+    pending?.resolve()
+    pending={text,options,resolve}
+    playNext()
   })
 }
 
-export function stopSpeech() { token++; synth?.cancel() }
+export function stopSpeech(){
+  clearTimeout(watchdog)
+  current?.resolve()
+  pending?.resolve()
+  current=pending=undefined
+  cancelledAt=performance.now()
+  synth?.cancel()
+}
 
 /** iOS Safari only lets speech start from a user gesture once; call this from the first tap. */
 export function unlockSpeech() {

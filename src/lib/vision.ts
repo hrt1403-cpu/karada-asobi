@@ -1,3 +1,4 @@
+import {backgroundPose, type Detector} from './poseWorker'
 // MediaPipe Tasks Vision: Pose Landmarker (always) + Hand Landmarker (only for fine face-touch questions).
 // Everything runs on-device in the browser; camera frames never leave the device.
 import { FilesetResolver, PoseLandmarker, HandLandmarker, type WasmFileset } from '@mediapipe/tasks-vision'
@@ -42,8 +43,8 @@ async function fetchModel(urls: string[], onProgress?: Progress): Promise<Uint8A
 }
 
 let fileset: Promise<WasmFileset> | null = null
-let pairPromise: Promise<PoseLandmarker> | null = null
-let posePromise: Promise<PoseLandmarker> | null = null
+let pairPromise: Promise<Detector> | null = null
+let posePromise: Promise<Detector> | null = null
 let handPromise: Promise<HandLandmarker | null> | null = null
 
 async function create<T>(make: (delegate: 'GPU' | 'CPU') => Promise<T>): Promise<T> {
@@ -55,20 +56,24 @@ async function create<T>(make: (delegate: 'GPU' | 'CPU') => Promise<T>): Promise
 
 // Keep model bytes in memory so a lost WebGL context can recover without a network request.
 let poseBytes: Uint8Array | undefined
-export async function restartPose(old:PoseLandmarker|null,duo:boolean) {
+export async function restartPose(old:Detector|null,duo:boolean) {
   if(duo) pairPromise=null
   else posePromise=null
   try { old?.close() } catch { /* GPU context already lost */ }
   return loadPose(undefined,duo,true)
 }
 
-export function loadPose(onProgress?: Progress, duo=false, cpuOnly=false): Promise<PoseLandmarker> {
+export function loadPose(onProgress?: Progress, duo=false, cpuOnly=false): Promise<Detector> {
   let pending=duo?pairPromise:posePromise
   if (!pending) {
     pending = (async () => {
       fileset ??= FilesetResolver.forVisionTasks(WASM)
       const [fs, buf] = await Promise.all([fileset, poseBytes ?? fetchModel(MODELS.pose, onProgress)])
       poseBytes=buf
+      if(!cpuOnly && typeof Worker!=='undefined' && typeof OffscreenCanvas!=='undefined' && typeof createImageBitmap==='function'){
+        try { return await backgroundPose(buf,WASM,duo) }
+        catch { /* Older browsers can run the same model in the page. */ }
+      }
       const make=(delegate:'GPU'|'CPU')=>PoseLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetBuffer: buf.slice(), delegate },
         runningMode: 'VIDEO', numPoses: duo?2:1,
@@ -116,7 +121,7 @@ export async function openCamera(facing: 'user' | 'environment'): Promise<MediaS
   try {
     return await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 60, max: 60 } }, // 60fps = less motion blur when swinging
+      video: { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 60 } },
     })
   } catch (e) {
     // some devices reject facingMode; retry with any camera

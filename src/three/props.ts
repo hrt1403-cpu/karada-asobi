@@ -219,7 +219,7 @@ export function makeNote(color: number) {
 
 /** Soap bubble (radius 1): thin, iridescent, mostly transparent, with a bright highlight. Materials are shared per tint. */
 const bubbleMats = new Map<number, THREE.Material>()
-const bubbleGeo = new THREE.SphereGeometry(1, 40, 28)
+const bubbleGeo = new THREE.SphereGeometry(1, 24, 16)
 const hiGeo = new THREE.SphereGeometry(0.16, 12, 8)
 const hiMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })
 export function makeBubble(tint: number, unique = false) {
@@ -230,6 +230,7 @@ export function makeBubble(tint: number, unique = false) {
       iridescence: 1, iridescenceIOR: 1.3, iridescenceThicknessRange: [120, 700], envMapIntensity: 1.6,
       emissive: tint, emissiveIntensity: 0.12, side: THREE.DoubleSide,
     })
+    m.forceSinglePass = true
     if (!unique) bubbleMats.set(tint, m)
   }
   const g = new THREE.Group()
