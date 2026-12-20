@@ -1,3 +1,4 @@
+import { Lesson } from '../components/Lesson'
 import { Align, useAlign } from '../components/Align'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -272,9 +273,10 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   const {remote}=useStore()
   useEffect(()=>{
     if (!remote) return
-    const timer=setTimeout(start,30)
+    if(phase!=="intro") return
+    const timer=setTimeout(start,3200)
     return ()=>clearTimeout(timer)
-  },[])
+  },[phase])
   // stop camera when leaving
   useEffect(() => () => {
     stopSpeech()
@@ -541,11 +543,11 @@ export function Game({ mode, stage }: { mode: Mode; stage: number }) {
   )
 }
 
-export function CameraIntro({ onStart }: { onStart: () => void }) {
+export function CameraIntro({ onStart,title='' }: { title?:string; onStart: () => void }) {
   return (
     <div className="absolute inset-0 grid place-items-center overflow-y-auto bg-[#2C3B73] p-5 text-center">
       <div className="max-w-sm">
-        <div className="mx-auto grid h-24 w-24 place-items-center rounded-[30px] bg-white text-sky">{Icon.camera(56)}</div>
+        <Lesson title={title}/>
         <h2 className="mt-4 text-[28px] font-black leading-tight">カメラで からだの<br />うごきを みるよ</h2>
         <p className="mt-2 font-bold opacity-90">スマホを たてかけて、すこし はなれて たってね。</p>
         <ul className="mx-auto mt-3 w-fit space-y-1 text-left text-[15px] font-bold opacity-90">

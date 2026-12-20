@@ -1,3 +1,5 @@
+import { BodyFigure } from '../components/BodyFigure'
+import { Replay } from '../components/Lesson'
 import { motion } from 'framer-motion'
 import { useEffect } from 'react'
 import { useStore } from '../App'
@@ -68,7 +70,7 @@ export function Clear({ result: r }: { result: GameResult }) {
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
               {r.learned.map(l => (
                 <span key={l.action + l.lang} className="rounded-full px-3 py-1 text-[15px] font-black text-white" style={{ background: l.lang === 'en' ? '#3D8BFF' : '#FF5E4D' }}>
-                  {l.lang === 'en' ? ACTIONS[l.action].enWord : ACTIONS[l.action].jaWord}
+                  <BodyFigure action={l.action} size={40}/><Replay en={ACTIONS[l.action].enWord} ja={ACTIONS[l.action].jaWord} lang={l.lang}/>
                 </span>
               ))}
             </div>

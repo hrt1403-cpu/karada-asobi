@@ -46,9 +46,10 @@ export function MiniShell(p: ShellProps) {
   const {remote}=useStore()
   useEffect(()=>{
     if (!remote) return
-    const timer=setTimeout(p.cam.start,30)
+    if(p.cam.phase!=="intro") return
+    const timer=setTimeout(p.cam.start,3200)
     return ()=>clearTimeout(timer)
-  },[])
+  },[p.cam.phase])
   const [confirm, setConfirm] = useState(false)
   const { cam } = p
   return (
@@ -98,7 +99,7 @@ export function MiniShell(p: ShellProps) {
         {p.waiting && cam.phase === 'ready' && (
           <Align hint={cam.align.hint} skip={()=>{cam.align.skip(); p.onBegin()}}/>
         )}
-        {cam.phase === 'intro' && <CameraIntro onStart={() => { tapFx(); cam.start() }} />}
+        {cam.phase === 'intro' && <CameraIntro title={p.title} onStart={() => { tapFx(); cam.start() }} />}
         {cam.phase === 'loading' && (
           <div className="absolute inset-0 grid place-items-center bg-[#2C3B73]/90 p-6 text-center">
             <div>

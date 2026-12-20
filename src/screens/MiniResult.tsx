@@ -1,3 +1,4 @@
+import { Replay } from '../components/Lesson'
 import { motion } from 'framer-motion'
 import { useEffect } from 'react'
 import { useStore } from '../App'
@@ -7,7 +8,7 @@ import { WordPic } from '../components/MiniShell'
 import { StickerIcon } from '../components/StickerIcon'
 import { BigButton, Icon } from '../components/ui'
 import { STICKERS } from '../data/stickers'
-import { wordLabel } from '../data/words'
+
 import { MINI_INFO, type MiniResult as R } from '../lib/mini'
 import { sfx } from '../lib/sfx'
 import { speak } from '../lib/speech'
@@ -59,14 +60,19 @@ export function MiniResult({ result: r }: { result: R }) {
               </div>
             </div>
           )}
+          {!r.learned.length && ['rhythm','homerun','keeper'].includes(r.game) && <div className="mt-4 font-black">
+            <p>きょうの ことば</p>
+            <Replay en={r.game==='rhythm'?'Star':'Ball'} ja={r.game==='rhythm'?'ほし':'ボール'} lang="en"/>
+            <Replay en={r.game==='rhythm'?'Music':r.game==='keeper'?'Catch':'Hit'} ja={r.game==='rhythm'?'おんがく':r.game==='keeper'?'とる':'うつ'} lang="en"/>
+          </div>}
           {r.learned.length > 0 && (
           <div className="mt-3 border-t-2 border-dashed border-ink/10 pt-3">
-            <div className="text-sm font-black text-ink/70">{r.game === 'slash' ? 'きった くだもの' : 'きょう あつめた ことば'}</div>
+            <div className="text-sm font-black text-ink/70">きょう おぼえた ことば</div>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               {r.learned.map(l => (
                 <span key={l.word.id + l.lang} className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[15px] font-black text-white" style={{ background: l.lang === 'en' ? '#3D8BFF' : '#FF5E4D' }}>
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-white"><WordPic w={l.word} size={24} /></span>
-                  {wordLabel(l.word, l.lang)}
+                  <Replay en={l.word.en} ja={l.word.ja} lang={l.lang}/>
                 </span>
               ))}
             </div>
