@@ -1,3 +1,4 @@
+import {panorama} from '../arcade/scenery'
 import {useEffect,useRef,useState} from 'react'
 import {motion,useReducedMotion} from 'framer-motion'
 import {BodyFigure} from './BodyFigure'
@@ -45,16 +46,14 @@ export function Lesson({title,onStart}:{title:string;onStart:()=>void}){
   },[step,run,remote])
   const replay=()=>{setRun(n=>n+1);setStep(0)}
   const demo=id==='body'?'head':id==='pair'?'bubble':id==='rhythm'?'star':id==='homerun'?'ball':MINI_INFO[id].sticker
-  const field=id==='keeper'||id==='homerun'
+  const scene=id==='body'||voyage?null:panorama(id==='pair'?'bubble':id)
   const swing=id==='homerun'||id==='slash'
   const rise=id==='bubble'||id==='pair'||id==='slash'
   const x=swing?[-75,-75,65,85]:[-45,-45,0,0]
   const y=id==='slash'?[60,60,-50,-55]:[60,60,0,0]
   return <div className={'absolute inset-0 flex flex-col items-center justify-between overflow-y-auto p-3 text-center text-white '+(voyage&&text?'':'bg-gradient-to-b from-[#2e4198] to-[#132154]')}>
     {text && !voyage && <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      <div className="dots absolute inset-0 opacity-20"/>
-      <div className="absolute -left-[15%] top-[58%] h-[65%] w-[130%] rounded-[50%]" style={{background:field?'repeating-linear-gradient(100deg,#259061 0 32px,#2b9d68 32px 64px)':'linear-gradient(#4367c9,#182c69)'}}/>
-      {field&&<div className="absolute left-[15%] top-[46%] h-1/3 w-[70%] rounded-t-3xl border-4 border-white/40"/>}
+      {scene?<div className="absolute inset-0" style={{background:'linear-gradient(#09154322,#09154399),'+scene+' center / cover'}}/>:<div className="dots absolute inset-0 opacity-20"/>}
     </div>}
     {text?<div className="relative flex w-full flex-1 flex-col items-center justify-between">
       <div className="w-full max-w-lg rounded-2xl bg-indigo-950/85 px-4 py-2">

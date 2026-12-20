@@ -1,3 +1,4 @@
+import { panorama } from '../arcade/scenery'
 import { Replay } from '../components/Lesson'
 import { motion } from 'framer-motion'
 import { useEffect } from 'react'
@@ -26,7 +27,7 @@ export function MiniResult({ result: r }: { result: R }) {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="safe relative min-h-[100dvh] overflow-hidden" style={{ background: info.color }}>
+    <div className="safe relative min-h-[100dvh] overflow-hidden" style={{ background: r.game==='flight'||r.game==='reef'?info.color:'linear-gradient(#14144588,#131537ef),'+panorama(r.game)+' center / cover' }}>
       <div className="dots absolute inset-0 opacity-40" />
       <Confetti count={44} />
       <div className="relative mx-auto flex max-w-md flex-col items-center text-center text-white">

@@ -1,0 +1,240 @@
+export const parks = {
+  mole: ['#157e89', '#c4f883', '#104e56', '#ffe564', 'きのこの もり'],
+  slash: ['#5c39ac', '#ff996d', '#682e64', '#ffe157', 'おまつり ひろば'],
+  keeper: ['#4765cb', '#75f2ff', '#214da1', '#6cfff1', 'こおりの スタジアム'],
+  rhythm: ['#130c45', '#8425b7', '#150d43', '#ff89e8', 'ぎんが ライブ'],
+  bubble: ['#22dacf', '#0968b6', '#152477', '#83fff0', 'うみの おしろ'],
+  homerun: ['#f24d5d', '#ffda77', '#882f41', '#fff08b', 'ゆうやけ ボールパーク'],
+} as const
+export type Park = keyof typeof parks
+const repeat = (n: number, draw: (i: number) => string) => Array.from({ length: n }, (_, i) => draw(i)).join('')
+const dot = (x: number, y: number, r: number, c: string) =>
+  '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>'
+const path = (d: string, c: string) => '<path d="' + d + '" fill="' + c + '"/>'
+const group = (x: number, y: number, scale: number, art: string) =>
+  '<g transform="translate(' + x + ' ' + y + ') scale(' + scale + ')">' + art + '</g>'
+const star = '<path d="M0 -12Q2 -1 9 0Q2 1 0 12Q-2 1 -9 0Q-2 -1 0 -12" fill="#fff"/>'
+const hill = (c: string, y: number, r: number) =>
+  path(
+    'M0 900' +
+      repeat(61, (i) => ' L' + i * 20 + ' ' + (y + r * Math.sin(i * 0.28) + Math.cos(i * 0.55) * r * 0.4)) +
+      'V900Z',
+    c,
+  )
+const fans = (y: number) =>
+  repeat(7, (j) =>
+    repeat(70, (i) =>
+      dot(
+        17 * i + (j % 2) * 7,
+        y + j * 13 - 50 * ((i - 35) / 35) ** 2,
+        5 + ((i + j) % 3),
+        ['#e1fffe', '#4ed6ef', '#ed5e75', '#ffca41', '#7654ec'][(j * 13 + i * i) % 5],
+      ),
+    ),
+  )
+function arena(snow: boolean) {
+  const y = snow ? 383 : 358
+  return (
+    repeat(17, (i) =>
+      snow
+        ? group(
+            i * 80,
+            370,
+            0.7 + 0.35 * Math.sin(i * 3),
+            path('M-160 0L0 -245L160 0Z', '#88b6f0') +
+              path('M0 -245L79 -124L15 -141L-4 -98L-42 -148L-79 -124Z', '#eefaff'),
+          )
+        : group(
+            i * 78,
+            390,
+            1,
+            path('M-62 0L-42 -' + (104 + 60 * Math.sin(i * 7)) + 'h62L74 0Z', i % 2 ? '#b64350' : '#da6755'),
+          ),
+    ) +
+    path('M0 280Q600 432 1200 280V530H0Z', snow ? '#4050ae' : '#6c3559') +
+    fans(y) +
+    repeat(2, (i) =>
+      group(
+        287 + i * 626,
+        315,
+        1,
+        '<rect x="-6" y="-74" width="12" height="158" fill="#353665"/><rect x="-69" y="-105" width="138" height="66" rx="10" fill="#343059"/>' +
+          repeat(18, (k) => dot(-53 + (k % 6) * 21, -92 + Math.floor(k / 6) * 20, 8, '#fff8ca')) +
+          dot(0, -70, 140, 'url(#glow)'),
+      ),
+    ) +
+    path('M0 420Q600 524 1200 420V900H0Z', snow ? '#7cdeff' : '#59b369') +
+    path('M0 433Q600 537 1200 433V900H0Z', snow ? 'url(#ice)' : '#419664') +
+    repeat(11, (i) => path('M600 442L' + (i * 175 - 320) + ' 900h90Z', '#ffffff14')) +
+    (snow
+      ? '<g fill="none" stroke="#fff" stroke-width="8" opacity=".8"><ellipse cx="600" cy="588" rx="231" ry="55"/><path d="M0 588H1200M600 484V900M145 920V685H1055V920"/></g>'
+      : '<path d="M600 470L1150 900H50Z" fill="#c77852"/><path d="M600 508L937 725L600 888L263 725Z" fill="#69b866" stroke="#fff9cf" stroke-width="7"/><ellipse cx="600" cy="554" rx="106" ry="26" fill="#ffd48b"/><path d="M544 826H656L632 866L600 879L568 866Z" fill="#fff"/>')
+  )
+}
+function forest() {
+  const cap =
+    path('M-81 -52Q-60 -158 0 -162Q60 -158 81 -52Q84 -21 0 -28Q-84 -21 -81 -52Z', 'url(#cap)') +
+    dot(-28, -111, 16, '#ffeed6') +
+    dot(25, -78, 12, '#ffeed6') +
+    dot(29, -128, 8, '#fff2c6')
+  return (
+    hill('#68bc84', 391, 60) +
+    repeat(13, (i) =>
+      group(
+        i * 103,
+        464,
+        1,
+        '<path d="M-63 20Q-16 -106 -66 -515H49Q14 -110 83 10Z" fill="#275c5a"/>' +
+          dot(0, -346 + Math.sin(i) * 66, 143, '#1e876b') +
+          dot(22, -389, 142, '#39af6d'),
+      ),
+    ) +
+    hill('#79d763', 460, 54) +
+    hill('#329d63', 575, 66) +
+    hill('#236b57', 785, 44) +
+    repeat(9, (i) =>
+      group(
+        i * 153,
+        490 + 60 * Math.sin(i * 4),
+        i === 4 ? 0.47 : 1.1 + 0.6 * Math.cos(i * 3),
+        '<rect x="-31" y="-72" width="62" height="80" rx="23" fill="#ffedb0"/>' + cap,
+      ),
+    ) +
+    repeat(72, (i) =>
+      group(
+        (i * 113) % 1200,
+        563 + ((i * 79) % 337),
+        0.45 + (i % 4) * 0.22,
+        repeat(5, (j) =>
+          dot(Math.cos(j * 1.257) * 11, Math.sin(j * 1.257) * 11, 7, i % 3 ? '#fff6ba' : '#fd9ab2'),
+        ) + dot(0, 0, 6, '#ffc321'),
+      ),
+    )
+  )
+}
+function festival() {
+  return (
+    dot(760, 357, 146, '#ffe5ab') +
+    hill('#aa4e76', 469, 56) +
+    hill('#723969', 546, 67) +
+    repeat(14, (i) =>
+      group(
+        i * 97,
+        604 + Math.cos(i * 11) * 60,
+        0.65 + (i % 3) * 0.32,
+        '<rect x="-68" y="-78" width="136" height="98" fill="#381f56"/>' +
+          repeat(5, (j) => '<rect x="' + (j * 24 - 56) + '" y="-52" width="12" height="35" fill="#ffb549"/>') +
+          path('M-96 -60Q-44 -72 0 -119Q44 -72 96 -60Z', '#351f53'),
+      ),
+    ) +
+    hill('#372052', 647, 18) +
+    repeat(9, (i) => path('M600 610L' + (i * 210 - 340) + ' 900h12Z', '#dc5b7233')) +
+    repeat(
+      2,
+      (j) =>
+        '<path d="M0 ' +
+        j * 70 +
+        'Q600 370 1200 ' +
+        j * 70 +
+        '" fill="none" stroke="#49234e" stroke-width="5"/>' +
+        repeat(12, (i) => {
+          const u = (i + 0.5) / 12
+          return group(
+            u * 1200,
+            740 * u * (1 - u) + j * 70 * (1 - 2 * u * (1 - u)) + 35,
+            j ? 0.65 : 0.93,
+            '<rect x="-14" y="-38" width="28" height="78" rx="5" fill="#482136"/><rect x="-27" y="-29" width="54" height="60" rx="20" fill="url(#cap)"/>' +
+              dot(0, 0, 58, 'url(#glow)') +
+              '<path d="M0 39v21" stroke="#ffab46" stroke-width="6"/>',
+          )
+        }),
+    )
+  )
+}
+function galaxy() {
+  return (
+    repeat(116, (i) => group((i * 177) % 1200, (i * 91) % 660, 0.2 + (i % 5) * 0.19, star)) +
+    '<g transform="translate(754 255) rotate(-22)"><ellipse rx="196" ry="42" fill="none" stroke="#fd95ff" stroke-width="13"/>' +
+    dot(0, 0, 112, 'url(#planet)') +
+    '<path d="M-196 0A196 42 0 0 0 196 0" fill="none" stroke="#ffd4ff" stroke-width="14"/></g>' +
+    repeat(
+      32,
+      (i) =>
+        '<rect x="' +
+        i * 39 +
+        '" y="' +
+        (428 - 72 * Math.sin(i * 23)) +
+        '" width="35" height="230" fill="#321366"/>',
+    ) +
+    path('M0 528H1200V900H0Z', '#1a1454') +
+    '<g stroke="#ac6aff" stroke-width="3" opacity=".65">' +
+    repeat(19, (i) => '<path d="M600 528L' + (i * 156 - 804) + ' 900"/>') +
+    repeat(10, (i) => '<path d="M0 ' + (528 + i * i * 4.5) + 'h1200"/>') +
+    '</g>'
+  )
+}
+function reef() {
+  return (
+    repeat(12, (i) => path('M683 -30L' + (i * 150 - 330) + ' 900h70Z', '#afffff21')) +
+    repeat(12, (i) =>
+      group(
+        i * 115,
+        695,
+        0.45 + (i % 4) * 0.32,
+        '<path d="M-54 0V-336L0 -432L54 -336V0Z" fill="#0b6a9e"/><path d="M-18 -208V-288Q0 -330 18 -288V-208Z" fill="#86eff6"/>',
+      ),
+    ) +
+    hill('#178cc3', 625, 47) +
+    hill('#204788', 751, 52) +
+    repeat(19, (i) =>
+      group(
+        i * 73,
+        863 + 45 * Math.sin(i * 2),
+        0.55 + (i % 5) * 0.33,
+        '<path d="M0 0Q18 -60 0 -136M4 -57Q-47 -56 -42 -105M8 -84Q51 -95 44 -144" stroke="' +
+          ['#f67d94', '#995bea', '#ffac64'][i % 3] +
+          '" stroke-width="18" fill="none" stroke-linecap="round"/>',
+      ),
+    ) +
+    repeat(29, (i) =>
+      group(
+        (i * 79) % 1200,
+        817 + ((i * 57) % 93),
+        0.5 + (i % 3) * 0.35,
+        dot(0, 0, 48, '#163464') + dot(12, -20, 27, '#3554a0'),
+      ),
+    )
+  )
+}
+export function panorama(id: Park) {
+  const [top, bottom] = parks[id]
+  const grad = (key: string, a: string, b: string) =>
+    '<linearGradient id="' +
+    key +
+    '" x2="0" y2="1"><stop stop-color="' +
+    a +
+    '"/><stop offset="1" stop-color="' +
+    b +
+    '"/></linearGradient>'
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900"><defs>' +
+    grad('sky', top, bottom) +
+    grad('cap', '#ffa569', '#e63968') +
+    grad('ice', '#8ef1fe', '#2861c8') +
+    grad('planet', '#ff9de3', '#672bda') +
+    '<radialGradient id="glow"><stop stop-color="#fff8ad" stop-opacity=".68"/><stop offset="1" stop-color="#fff8ad" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="900" fill="' +
+    bottom +
+    '"/><rect width="1200" height="540" fill="url(#sky)"/>' +
+    dot(540, 270, 340, 'url(#glow)') +
+    (id === 'rhythm'
+      ? galaxy()
+      : id === 'bubble'
+        ? reef()
+        : id === 'mole'
+          ? forest()
+          : id === 'slash'
+            ? festival()
+            : arena(id === 'keeper')) +
+    '</svg>'
+  return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
+}

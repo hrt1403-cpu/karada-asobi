@@ -1,3 +1,4 @@
+import { panorama } from '../arcade/scenery'
 import { motion } from 'framer-motion'
 import { useStore } from '../App'
 import { Icon, IconButton, tapFx } from '../components/ui'
@@ -10,7 +11,7 @@ const LEVEL = ['', 'かんたん', 'ふつう', 'むずかしい']
 export function SongSelect({ mode }: { mode: Mode }) {
   const { go, save } = useStore()
   return (
-    <div className="safe min-h-[100dvh]" style={{ background: 'radial-gradient(circle at 50% 0%, #5B1E8A, #0B0730 70%)' }}>
+    <div className="safe min-h-[100dvh]" style={{ background: 'linear-gradient(#19074555,#130745ab),'+panorama('rhythm')+' center / cover' }}>
       <div className="mx-auto max-w-xl text-white">
         <header className="flex items-center gap-3">
           <IconButton label="もどる" onClick={() => go({ name: 'minis' })}><span className="text-ink">{Icon.back()}</span></IconButton>

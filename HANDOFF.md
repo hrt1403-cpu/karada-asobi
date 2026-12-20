@@ -2,7 +2,7 @@
 
 このリポジトリは、Claude（Anthropic）が持ち主と会話しながら作った子ども向けWebアプリ「からだで えいご！」です。持ち主はプログラミングをしない方なので、作業の結果は**動くURLと、日本語のやさしい説明**で返してください。
 
-- 公開中のURL：https://j6v927pvjg-tech.github.io/karada-asobi/
+- 公開中のURL：https://hrt1403-cpu.github.io/karada-asobi/
 - 公開方法：GitHub Pages。main ブランチの `/docs` フォルダを配信しています。
 - アプリの全体の仕様：`handoff/app-spec.md`（ゼロから作り直すときの指示書。何があるかの一覧としても使えます）
 - 紹介動画の仕様：`handoff/promo-video-spec.md`
@@ -46,13 +46,13 @@ npm run build      # tsc の型チェックをして dist/ に出力（base: './
 | `src/lib/detect.ts` | 部位の判定（肩幅 S・顔の幅 E で正規化、FaceAnchor、伸びた指先と手のひらでスコアを付ける）。テストは `scripts/test-*.ts` |
 | `src/lib/vision.ts` / `useCameraPose.ts` | MediaPipe の読み込み（GPU が使えなければ CPU）／ミニゲーム用のカメラ・姿勢フック |
 | `src/lib/handTrack.ts` | 手の追従（One Euro フィルター、80ms の予測、220ms の見失いは許容） |
-| `src/three/stage.ts` | Stage3D。背景の世界は一度だけ描いて CSS 背景にし、遊ぶための層は 1単位=1px。`toPlay`、`toPlayAt`、`toScreen`、`fromWorld` |
-| `src/three/worlds.ts` | 背景の世界：meadow、garden、sunset、stadium、concert、ballpark |
-| `src/three/fruits.ts` / `props.ts` | 3Dモデル（フルーツと切り口、もぐら、ハンマー、ナイフ、ボール、グローブ、クマ、ゴール、星、しゃぼん玉、野球ボール、バット、ピッチャー） |
-| `src/screens/*Game.tsx` | ミニゲーム：Mole（もぐらタッチ）、Slash（スラッシュ）、Keeper（キーパー）、Rhythm（リズム）、Bubble（あわ わり）、HomeRun（ホームラン） |
+| `src/arcade/Arcade.tsx`, `run.ts` | 6本の共通画面、手の軌跡と判定、得点処理 |
+| `src/arcade/scenery.ts`, `toys.ts` | 背景と3Dモデル |
+| `src/arcade/` | garden（もぐら）、harvest（スラッシュ）、ice（キーパー）、orbit（リズム）、lagoon（あわ）、canyon（ホームラン） |
+| `scripts/test-arcade.ts` | 6本の判定と進行のテスト |
 | `src/screens/SongSelect.tsx`, `src/lib/songs.ts`, `music.ts` | リズムゲームの5曲。曲の定義、編曲、譜面の自動生成。音楽の時計（AudioContext）とゲームの時計を同じにしている |
 | `src/lib/mini.ts` | ミニゲームの一覧（MINI_INFO）、保存（saveMini）、シール |
-| `src/components/MiniShell.tsx` | ミニゲーム共通の枠（待ち画面、タイマー、終了確認） |
+| `src/components/MiniShell.tsx` | 飛行機・海底ゲームの枠（待ち画面、タイマー、終了確認） |
 | `src/lib/sfx.ts` | 合成の効果音 |
 | `src/data/*` | 言葉（色、数、形、くだもの）、シール、SVG のイラスト |
 

@@ -1,3 +1,4 @@
+import { Arcade } from './arcade/Arcade'
 import { VoyageGame } from './screens/VoyageGame'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -12,12 +13,6 @@ import { Clear } from './screens/Clear'
 import { StickerBook } from './screens/StickerBook'
 import { Settings } from './screens/Settings'
 import { MiniSelect } from './screens/MiniSelect'
-import { MoleGame } from './screens/MoleGame'
-import { SlashGame } from './screens/SlashGame'
-import { KeeperGame } from './screens/KeeperGame'
-import { RhythmGame } from './screens/RhythmGame'
-import { BubbleGame } from './screens/BubbleGame'
-import { HomeRunGame } from './screens/HomeRunGame'
 import { SongSelect } from './screens/SongSelect'
 import { MiniResult } from './screens/MiniResult'
 import type { MiniResult as MiniRes } from './lib/mini'
@@ -67,13 +62,13 @@ export function App() {
           {screen.name === 'stickers' && <StickerBook />}
           {screen.name === 'settings' && <Settings />}
           {screen.name === 'minis' && <MiniSelect />}
-          {screen.name === 'mole' && <MoleGame mode={screen.mode} />}
-          {screen.name === 'slash' && <SlashGame mode={screen.mode} />}
-          {screen.name === 'keeper' && <KeeperGame mode={screen.mode} />}
+          {screen.name === 'mole' && <Arcade id="mole" mode={screen.mode} />}
+          {screen.name === 'slash' && <Arcade id="slash" mode={screen.mode} />}
+          {screen.name === 'keeper' && <Arcade id="keeper" mode={screen.mode} />}
           {(screen.name==='flight'||screen.name==='reef') && <VoyageGame id={screen.name} mode={screen.mode}/>}
-          {screen.name === 'bubble' && <BubbleGame duo={screen.duo} mode={screen.mode} />}
-          {screen.name === 'homerun' && <HomeRunGame mode={screen.mode} />}
-          {screen.name === 'rhythm' && <RhythmGame mode={screen.mode} song={screen.song} />}
+          {screen.name === 'bubble' && <Arcade id="bubble" duo={screen.duo} mode={screen.mode} />}
+          {screen.name === 'homerun' && <Arcade id="homerun" mode={screen.mode} />}
+          {screen.name === 'rhythm' && <Arcade id="rhythm" mode={screen.mode} song={screen.song} />}
           {screen.name === 'songs' && <SongSelect mode={screen.mode} />}
           {screen.name === 'miniResult' && <MiniResult result={screen.result} />}
         </motion.div>

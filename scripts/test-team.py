@@ -27,7 +27,7 @@ with sync_playwright() as p:
  }
  loop()
  }""")
- t.wait_for_function("window.__mini.phase==='play'",timeout=35000)
+ t.wait_for_function("window.__mini?.phase==='play'",timeout=35000)
  t.wait_for_function("window.__mini.team.every(n=>n>0)",timeout=45000)
  print(t.evaluate('window.__mini.team'),flush=True)
  t.wait_for_function("window.__mini.phase==='done'",timeout=80000)

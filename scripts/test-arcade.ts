@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import { Garden } from '../src/arcade/garden'
+import { Canyon, distance } from '../src/arcade/canyon'
+import { Orbit, judgement } from '../src/arcade/orbit'
+import { Ice } from '../src/arcade/ice'
+import { Harvest } from '../src/arcade/harvest'
+import { Lagoon } from '../src/arcade/lagoon'
+import { sweep, type Hand, type Stage, type Run } from '../src/arcade/run'
+
+// Only the drawing surfaces are stubs. Advance the real game clocks and collisions.
+const stage = {
+  w: 400,
+  h: 700,
+  unit: 400,
+  dt: 1 / 60,
+  hands: [],
+  models: { put: () => ({ visible: true }) },
+  g: new Proxy({}, { get: () => () => ({ addColorStop() {} }) }),
+} as unknown as Stage
+function step(game: Run, point?: { x: number; y: number }, fast = false) {
+  game.time += stage.dt
+  stage.hands = point
+    ? [
+        {
+          id: 'L',
+          x: point.x,
+          y: point.y,
+          prev: { x: point.x - (fast ? 70 : 0), y: point.y },
+          vx: fast ? 2400 : 0,
+          vy: 0,
+          speed: fast ? 2400 : 0,
+        } as Hand,
+      ]
+    : []
+  return game.play(stage)
+}
+assert.equal(sweep({ prev: { x: 0, y: 0 }, x: 100, y: 0 } as Hand, { x: 50, y: 0 }, { x: 50, y: 0 }), 0)
+assert(distance(0, 1500, false) > distance(0.16, 1500, false))
+assert.equal(judgement(0.34), 'miss')
+const garden = new Garden('mole', 'en')
+for (let i = 0; i < 1800; i++) if (step(garden, garden.choices[garden.target])) break
+assert.equal(garden.hits, 12)
+assert.equal(garden.misses, 0)
+const harvest = new Harvest('slash', 'ja')
+for (let i = 0; i < 30; i++) step(harvest, harvest.fruits[0])
+assert.equal(harvest.score, 0)
+step(harvest, harvest.fruits[0], true)
+assert.equal(harvest.hits, 1)
+const ice = new Ice('keeper', 'mix')
+const lagoon = new Lagoon('bubble', 'ja')
+const canyon = new Canyon('homerun', 'en')
+const orbit = new Orbit('en')
+for (const game of [ice, lagoon, canyon, orbit]) {
+  let ended = false
+  for (let i = 0; i < 9000 && !ended; i++) {
+    if (game === ice) ended = step(game, ice.shots[0])
+    else if (game === lagoon) ended = step(game, lagoon.bubbles[0])
+    else if (game === canyon)
+      ended = step(game, { x: canyon.ax, y: canyon.ay }, Math.abs(canyon.time - canyon.tArr) < 0.03)
+    else ended = step(game, orbit.notes.find((n) => Math.abs(n.t - orbit.time) < 0.03)?.target)
+  }
+  assert(ended && game.score > 0, game.id)
+}
+assert.equal(lagoon.team[0], lagoon.score)
+assert.equal(lagoon.team[1], 0)
+assert.equal(canyon.hits, 10)
+console.log('Six arcade games passed')

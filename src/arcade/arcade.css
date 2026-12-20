@@ -1,0 +1,148 @@
+.park {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: white;
+  font-weight: 900;
+}
+.park header,
+.parkStop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.park header button,
+.parkStop button {
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #ffffff26;
+  min-width: 46px;
+  min-height: 46px;
+}
+.park header h1 {
+  font-size: clamp(15px, 3.8vw, 24px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.park header small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.park header b {
+  padding: 6px 14px;
+  background: #ffed89;
+  color: #30234d;
+  font-size: clamp(18px, 4vw, 25px);
+  border-radius: 24px;
+  animation: popPoint 0.25s ease-out;
+}
+@keyframes popPoint {
+  from {
+    transform: scale(1.2);
+  }
+}
+.parkTrack {
+  margin: 8px 5px;
+  height: 6px;
+  border-radius: 9px;
+  background: #ffffff26;
+  overflow: hidden;
+}
+.parkTrack div {
+  transition: width 0.15s;
+  height: 100%;
+}
+.parkWorld {
+  background: #213052 center center / cover no-repeat;
+  overflow: hidden;
+  border-radius: 26px;
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+}
+.parkWorld > canvas,
+.parkWorld > video,
+.parkOverlay,
+.parkLoad {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.parkLoad {
+  background: #221d4bc9;
+  display: grid;
+  place-content: center;
+  gap: 22px;
+  text-align: center;
+  font-size: 24px;
+  pointer-events: auto;
+}
+.parkCall,
+.parkOverlay strong,
+.parkChain span {
+  display: block;
+  width: max-content;
+  max-width: 95%;
+  margin: 12px auto;
+  padding: 8px 20px;
+  border: 2px solid #ffffffa0;
+  background: #171231e6;
+  box-shadow: 0 5px 0 #25133840;
+  border-radius: 24px;
+  font-size: clamp(18px, 4vw, 30px);
+}
+.parkCall {
+  pointer-events: auto;
+}
+.parkOverlay strong {
+  background: #f44969;
+}
+.parkChain {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+}
+.parkChain span {
+  font-size: 18px;
+  color: #ffeb98;
+}
+.parkStop button {
+  margin-top: 18px;
+  flex: 1;
+  background: #5444cf;
+  color: white;
+  font-size: 20px;
+}
+.parkStop button + button {
+  background: #eee9ff;
+  color: #483ba4;
+}
+@media (max-height: 500px) {
+  .park header small {
+    display: none;
+  }
+  .park header button {
+    min-height: 34px;
+  }
+  .park header b,
+  .parkCall {
+    padding: 2px 14px;
+    font-size: 17px;
+  }
+  .parkTrack {
+    margin: 4px;
+  }
+  .parkChain span {
+    margin: 3px;
+    font-size: 14px;
+  }
+  .park.safe {
+    padding-block: 4px;
+  }
+}
