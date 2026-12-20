@@ -1,3 +1,5 @@
+import { fruitMusic } from './fruitMusic'
+import { bombSprite, splash, feverLights } from './slashFx'
 import { FRUITS, SPECIAL_FRUITS, type Word } from '../data/words'
 import { sfx } from '../lib/sfx'
 import { Run, rand, sweep, swing, clamp, ring, stamp, shine, type Point, type Stage } from './run'
@@ -25,6 +27,55 @@ type Giant = {
 }
 const sparks = ['#fff580', '#fff', '#ff703c', '#ff476a']
 export class Harvest extends Run {
+  private music?: ReturnType<typeof fruitMusic>
+  start() {
+    this.music = fruitMusic()
+  }
+  stop() {
+    this.music?.stop()
+    this.music = undefined
+  }
+  bomb?: Point & { vy: number; r: number }
+  private blast?: Point & { at: number }
+  private hazards(stage: Stage, hot: boolean, S: number) {
+    const { g, w, h, unit, hands, dt } = stage,
+      t = this.time
+    if (hot) this.bomb = undefined
+    const b = this.bomb
+    if (b) {
+      const prev = { x: b.x, y: b.y }
+      b.vy += dt * h * 1.48
+      b.y += dt * b.vy
+      if (b.y - b.r > h && b.vy > 0) this.bomb = undefined
+      else if (b.y >= b.r && b.y <= h - b.r && hands.some((a) => swing(a, S) && sweep(a, prev, b) < b.r)) {
+        const loss = Math.min(10, this.score)
+        this.score -= loss
+        this.label(clamp(b.x, 70, w - 70), b.y, loss ? '−' + loss : 'だいじょうぶ！', '#ab1652', 30)
+        burst(this.particles, b.x, b.y, ['#ff53c6', '#ffe170', '#b694ff'], 33, unit * 0.78)
+        this.blast = { ...b, at: t }
+        this.bomb = undefined
+        sfx.boom()
+      } else {
+        this.prompt = 'ばくだんは よけよう！'
+        bombSprite(g, b.x, b.y, b.r, t)
+      }
+    }
+    if (this.blast) {
+      const { at, x, y } = this.blast,
+        k = (t - at) / 0.42
+      if (k >= 1) this.blast = undefined
+      else {
+        g.save()
+        g.globalAlpha = 1 - k
+        g.strokeStyle = '#ffb9fa'
+        g.lineWidth = unit * 0.036 * (1 - k)
+        g.beginPath()
+        g.arc(x, y, unit * (0.07 + k * 0.29), 0, 7)
+        g.stroke()
+        g.restore()
+      }
+    }
+  }
   fruits: Fruit[] = []
   next = 0
   lastCut = -10
@@ -88,6 +139,14 @@ export class Harvest extends Run {
       })
       this.total++
     }
+    if (!hot && t >= 4 && this.wave % 3 === 1 && !this.bomb) {
+      this.bomb = {
+        x: w * (count === 2 ? 0.5 : flip > 0 ? 0.33 : 0.67),
+        y: h * 1.11,
+        r: unit * 0.078,
+        vy: -1.47 * h,
+      }
+    }
     this.wave++
     this.next = t + (hot ? 0.76 : cross ? 1.18 : rain ? 0.91 : t < 4 ? 1.32 : 1.09)
   }
@@ -121,7 +180,7 @@ export class Harvest extends Run {
         g.lineWidth = (unit * 0.043 * i) / path.length
         g.strokeStyle = this.fever > this.time ? '#ffb700' : id.endsWith('L') ? '#ff438e' : '#27eafa'
         g.stroke()
-        g.lineWidth *= 0.38
+        g.lineWidth *= 0.57
         g.strokeStyle = 'white'
         g.stroke()
       }
@@ -129,6 +188,7 @@ export class Harvest extends Run {
     g.restore()
   }
   beginGiant() {
+    this.bomb = undefined
     this.fruits.length = 0
     const i = this.challenge++
     const word = [FRUITS[7], FRUITS[4], SPECIAL_FRUITS[0]][i]
@@ -255,6 +315,7 @@ export class Harvest extends Run {
     if (!this.giant && t >= due) this.beginGiant()
     if (t - this.lastCut > 1.4) this.combo = 0
     if (this.giant) {
+      this.music?.tick(false)
       this.giantRound(stage, this.giant, S)
       this.ribbons(stage)
       return false
@@ -274,7 +335,9 @@ export class Harvest extends Run {
             ? 'よこから くるよ！'
             : ''
     if (t >= this.next && due - t > 2.15 && t < 59.35) this.launch(stage)
+    this.music?.tick(hot)
     if (hot) {
+      feverLights(stage, t)
       for (let i = 0; i < 16; i++) {
         const x = (((i * 83) % 101) / 101) * w,
           y = h * (1 - ((t * 0.6 + i * 0.32) % 1))
@@ -282,6 +345,7 @@ export class Harvest extends Run {
         g.fillRect(x, y, 3, unit * 0.047)
       }
     }
+    this.hazards(stage, hot, S)
     for (const f of this.fruits) {
       const before = { x: f.x, y: f.y }
       f.x += dt * f.vx
@@ -290,6 +354,7 @@ export class Harvest extends Run {
       const id = f.word.id
       if (f.cut >= 0) {
         const a = t - f.cut
+        splash(stage, f.x - f.vx * a, f.y - f.vy * a + 0.74 * h * a * a, juice[id] ?? '#ff4562', a)
         for (const side of [-1, 1])
           models.put(
             'slice:' + id,
@@ -346,7 +411,7 @@ export class Harvest extends Run {
         w * 0.5,
         h * 0.79,
         this.combo + ' コンボ！',
-        unit * (0.061 + 0.023 * clamp(1 - (t - this.lastCut) * 5)),
+        unit * (0.082 + 0.035 * clamp(1 - (t - this.lastCut) * 5)),
         '#fff76f',
       )
     }

@@ -90,6 +90,7 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
       if (t < 6.12) {
         if (!comboShown) {
           comboShown = true
+          game.bomb = { x: w * 0.5, y: h * 1.08, vy: -h * 1.51, r: unit * 0.078 }
           game.fruits = [0, 1, 2].map((i) => ({
             x: w * (0.3 + 0.2 * i),
             y: h * 0.52,

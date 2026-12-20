@@ -86,6 +86,9 @@ export function PlayDemo({ id, pair, step }: { id: Park; pair: boolean; step: nu
           />
         </div>
       )}
+      {id === "slash" && step === 3 && (
+        <strong className="absolute left-2 top-2 rounded-full bg-purple-950 px-3 py-1 text-yellow-100">ばくだんは よけよう！</strong>
+      )}
       <strong className="absolute right-2 top-2 rounded-full bg-yellow-200 px-3 py-1 text-indigo-950">
         ★ {score}
       </strong>

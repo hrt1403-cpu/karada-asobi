@@ -207,7 +207,10 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
   }, [cam.phase, game])
   const world = settings.view !== 'camera'
   return (
-    <main className="park safe" style={{ background: 'linear-gradient(130deg,' + shade + ',#10162f)' }}>
+    <main
+      className={'park safe ' + (id === 'slash' ? 'dojo' : '')}
+      style={{ background: 'linear-gradient(130deg,' + shade + ',#10162f)' }}
+    >
       <header>
         <button aria-label="やめる" onClick={() => setConfirm(true)}>
           {Icon.home(25)}
@@ -217,7 +220,9 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
           <h1>{title}</h1>
         </div>
         <strong>{hud.counter}</strong>
-        <b key={hud.score}>★ {hud.score}</b>
+        <b key={hud.score}>
+          {id === 'slash' ? '🍉' : '★'} {hud.score}
+        </b>
       </header>
       <div className="parkTrack">
         <div style={{ width: hud.progress + '%', background: accent }} />
@@ -228,7 +233,17 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
           muted
           playsInline
           style={{
-            opacity: world ? 0 : 1,
+            opacity: world && (id !== 'slash' || waiting) ? 0 : 1,
+            ...(world && id === 'slash' && !waiting
+              ? {
+                  inset: 'auto 1.5% 2% auto',
+                  width: '17%',
+                  height: '23%',
+                  borderRadius: 14,
+                  border: '2px solid #ffc267',
+                  pointerEvents: 'none' as const,
+                }
+              : {}),
             objectFit: duo ? 'fill' : 'cover',
             transform: settings.facing === 'user' ? 'scaleX(-1)' : undefined,
           }}

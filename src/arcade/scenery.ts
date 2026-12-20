@@ -5,7 +5,7 @@ export const parks = {
   pop: ['#7657ec', '#ffb3af', '#702c84', '#a0faf9', 'ゆめの そら'],
 
   mole: ['#157e89', '#c4f883', '#104e56', '#ffe564', 'きのこの もり'],
-  slash: ['#5c39ac', '#ff996d', '#682e64', '#ffe157', 'おまつり ひろば'],
+  slash: ['#5c39ac', '#ff996d', '#50202c', '#ffe157', 'くだもの どうじょう'],
   keeper: ['#4765cb', '#75f2ff', '#214da1', '#6cfff1', 'こおりの スタジアム'],
   rhythm: ['#130c45', '#8425b7', '#150d43', '#ff89e8', 'ぎんが ライブ'],
   bubble: ['#22dacf', '#0968b6', '#152477', '#83fff0', 'うみの おしろ'],
@@ -118,44 +118,33 @@ function forest() {
   )
 }
 function festival() {
-  return (
-    dot(760, 357, 146, '#ffe5ab') +
-    hill('#aa4e76', 469, 56) +
-    hill('#723969', 546, 67) +
-    repeat(14, (i) =>
-      group(
-        i * 97,
-        604 + Math.cos(i * 11) * 60,
-        0.65 + (i % 3) * 0.32,
-        '<rect x="-68" y="-78" width="136" height="98" fill="#381f56"/>' +
-          repeat(5, (j) => '<rect x="' + (j * 24 - 56) + '" y="-52" width="12" height="35" fill="#ffb549"/>') +
-          path('M-96 -60Q-44 -72 0 -119Q44 -72 96 -60Z', '#351f53'),
-      ),
-    ) +
-    hill('#372052', 647, 18) +
-    repeat(9, (i) => path('M600 610L' + (i * 210 - 340) + ' 900h12Z', '#dc5b7233')) +
-    repeat(
-      2,
-      (j) =>
-        '<path d="M0 ' +
-        j * 70 +
-        'Q600 370 1200 ' +
-        j * 70 +
-        '" fill="none" stroke="#49234e" stroke-width="5"/>' +
-        repeat(12, (i) => {
-          const u = (i + 0.5) / 12
-          return group(
-            u * 1200,
-            740 * u * (1 - u) + j * 70 * (1 - 2 * u * (1 - u)) + 35,
-            j ? 0.65 : 0.93,
-            '<rect x="-14" y="-38" width="28" height="78" rx="5" fill="#482136"/><rect x="-27" y="-29" width="54" height="60" rx="20" fill="url(#cap)"/>' +
-              dot(0, 0, 58, 'url(#glow)') +
-              '<path d="M0 39v21" stroke="#ffab46" stroke-width="6"/>',
-          )
-        }),
-    )
-  )
+  return `<defs>
+ <linearGradient id="wood"><stop stop-color="#341727"/><stop offset=".04" stop-color="#98502f"/><stop offset=".28" stop-color="#84402b"/><stop offset=".95" stop-color="#602c22"/><stop offset="1" stop-color="#361521"/></linearGradient>
+ <radialGradient id="shade"><stop stop-color="#fc8b32" stop-opacity=".1"/><stop offset="1" stop-color="#130817" stop-opacity=".77"/></radialGradient>
+ <pattern id="grain" width="150" height="900" patternUnits="userSpaceOnUse">
+ <rect width="150" height="900" fill="url(#wood)"/>
+ ${repeat(44, (i) => `<path d="M${i * 3.4} 0 q${Math.round(14 * Math.sin(i * 0.15))} 180 0 350 t0 300 t0 250" fill="none" stroke="${i % 3 ? '#270d12' : '#ffc271'}" opacity=".14" stroke-width="${0.5 + (i % 4) * 0.46}"/>`)}
+ </pattern></defs>
+ <rect width="1200" height="900" fill="url(#grain)"/>
+ ${repeat(8, (i) =>
+   group(
+     150 * i + 75,
+     100 + ((i * 271) % 700),
+     1,
+     repeat(
+       5,
+       (j) =>
+         `<ellipse rx="${4 + j * 4}" ry="${11 + j * 13}" fill="none" stroke="#2c0e18" stroke-width="3" opacity=".19"/>`,
+     ),
+   ),
+ )}
+ <rect width="1200" height="900" fill="url(#shade)"/>
+ <g transform="translate(600 450)" opacity=".15" stroke="#ffca72" fill="none" stroke-width="8">
+ <circle r="182" stroke-dasharray="7 9"/><circle r="162"/><circle r="135"/>
+ ${repeat(8, (i) => `<path transform="rotate(${i * 45})" d="M0 19L0 135 M18 84Q40 59 33 43Q12 58 18 84" />`)}
+ </g>`
 }
+
 function galaxy() {
   return (
     repeat(116, (i) => group((i * 177) % 1200, (i * 91) % 660, 0.2 + (i % 5) * 0.19, star)) +

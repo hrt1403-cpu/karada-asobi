@@ -146,3 +146,29 @@
     padding-block: 4px;
   }
 }
+
+.dojo header strong,
+.dojo header b {
+  font-size: clamp(21px, 4.6vw, 38px);
+  font-variant-numeric: tabular-nums;
+  color: #ffdc56;
+  text-shadow:
+    0 3px #a23814,
+    0 5px #260819;
+  background: transparent;
+}
+.dojo header b {
+  order: -1;
+  padding: 2px 6px;
+}
+.dojo header button {
+  order: 2;
+}
+.dojo .parkOverlay strong {
+  background: linear-gradient(#ff8235, #ec1856);
+  border: 3px solid #ffef86;
+  box-shadow:
+    0 4px #79133b,
+    0 0 22px #ff8a27;
+  transform: rotate(-3deg);
+}

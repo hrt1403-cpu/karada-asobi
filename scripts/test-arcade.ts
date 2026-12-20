@@ -141,3 +141,22 @@ for (let i = 0; i < 3600; i++) step(noSwing)
 assert.equal(noSwing.score, 0)
 assert.equal(noSwing.smashed, 0)
 console.log('Slash combo, giant fruit and repeat-swipe requirements passed')
+const danger = new Harvest('slash', 'ja')
+danger.next = Infinity
+danger.score = 24
+const bomb = () => ({ x: 200, y: 300, vy: 0, r: 32 })
+danger.bomb = bomb()
+step(danger, bomb())
+assert.equal(danger.score, 24)
+step(danger, bomb(), true)
+assert.equal(danger.score, 14)
+assert.equal(danger.bomb, undefined)
+assert.equal(danger.hits, 0)
+danger.score = 3
+danger.bomb = bomb()
+step(danger, bomb(), true)
+assert.equal(danger.score, 0)
+danger.fever = 5
+danger.bomb = bomb()
+step(danger)
+assert.equal(danger.bomb, undefined)
