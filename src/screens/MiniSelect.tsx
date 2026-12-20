@@ -76,6 +76,10 @@ export function MiniSelect() {
           </div>
         </div>
 
+        <button onClick={()=>{tapFx();go({name:'bubble',mode,run:Date.now(),duo:true})}} className="btn3d mt-4 w-full rounded-3xl bg-indigo-950 px-3 py-4 text-xl font-black text-white">
+          🫧 ふたりで あわ わり
+          <span className="block text-sm text-yellow-200">よこむきで なかよく チャレンジ！</span>
+        </button>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {(Object.keys(MINI_INFO) as MiniId[]).map((id, i) => {
             const info = MINI_INFO[id]

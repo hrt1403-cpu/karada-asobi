@@ -1,3 +1,4 @@
+import { pairFrame } from './pair'
 import { useAlign } from '../components/Align'
 // Shared camera + Pose loop for the mini-games. Gives each frame the child's hands and body in
 // SCREEN coordinates (mirrored like the preview), so games can hit-test objects drawn on screen.
@@ -7,7 +8,7 @@ import type { LM } from './detect'
 import { camErrorKind, loadPose, openCamera, type CamError } from './vision'
 
 export type CamPhase = 'intro' | 'loading' | 'error' | 'ready'
-export interface ScreenHand { id: 'L' | 'R'; x: number; y: number }
+export interface ScreenHand { id: 'L' | 'R' | '2L' | '2R'; x: number; y: number }
 export interface ScreenBody { cx: number; cy: number; S: number; noseY: number | null }
 export interface Frame { hands: ScreenHand[]; body: ScreenBody | null; now: number; cw: number; ch: number; pts: { x: number; y: number; v: number }[] | null }
 
@@ -17,7 +18,7 @@ const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mo
  * topInset: in game view the camera frame is fitted into the area BELOW the question card.
  * (In camera view the overlay must match the full-screen video.)
  */
-export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false) {
+export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false, duo=false) {
   const align = useAlign()
   const videoRef = useRef<HTMLVideoElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -33,7 +34,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
     setPhase('loading'); setErr(null)
     try {
       const camP = openCamera(facing).catch(e => { if (MOCK) return null; throw e })
-      const poseP = MOCK ? Promise.resolve(null) : loadPose((g, t) => setLoadPct(t ? g / t : 0))
+      const poseP = MOCK ? Promise.resolve(null) : loadPose((g, t) => setLoadPct(t ? g / t : 0),duo)
       let stream: MediaStream | null
       try { stream = await camP } catch (e) { setErr((e as { kind?: CamError }).kind ?? camErrorKind(e)); setPhase('error'); return }
       try { poseRef.current = await poseP } catch { stream?.getTracks().forEach(t => t.stop()); setErr('model'); setPhase('error'); return }
@@ -56,14 +57,17 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       if (now < nextAt) return
       const v = videoRef.current, box = boxRef.current
       if (!box) return
+      let poses:LM[][]=[]
       let lm: LM[] | undefined, vw = 480, vh = 640
       if (MOCK) {
+        poses=(window as unknown as {__mockPair?:LM[][]}).__mockPair??[]
         lm = (window as unknown as { __mockPose?: LM[] }).__mockPose
       } else {
         if (!v || v.readyState < 2 || !poseRef.current || v.currentTime === lastVT) return
         lastVT = v.currentTime; vw = v.videoWidth; vh = v.videoHeight
         const t0 = performance.now()
-        lm = poseRef.current.detectForVideo(v, t0).landmarks[0]
+        poses = poseRef.current.detectForVideo(v, t0).landmarks
+        lm=poses[0]
         // read as many camera frames as the device manages (up to 60/s): more samples = smoother, faster hands
         nextAt = now + Math.max(10, (performance.now() - t0) * 1.1)
       }
@@ -72,6 +76,12 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       const ah = ch - topInset
       const sc = Math.max(cw / vw, ah / vh), ox = (cw - vw * sc) / 2, oy = topInset + (ah - vh * sc) / 2
       const mirror = facing === 'user'
+      if(duo){
+        const pair=pairFrame(poses,mirror,cw,ch,topInset)
+        const ready=align.check(undefined,mirror,vw/vh,now,pair.hint)
+        cb.current({hands:ready?pair.hands:[],body:null,pts:null,cw,ch,now})
+        return
+      }
       const P = (i: number) => {
         const x = s![i].x * vw * sc + ox
         return { x: mirror ? cw - x : x, y: s![i].y * vh * sc + oy, v: s![i].visibility ?? 1 }
@@ -101,5 +111,5 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
     return () => cancelAnimationFrame(raf)
   }, [phase, facing, topInset])
 
-  return { align, videoRef, boxRef, phase, err, loadPct, start }
+  return { duo, align, videoRef, boxRef, phase, err, loadPct, start }
 }

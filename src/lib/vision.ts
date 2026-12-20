@@ -42,6 +42,7 @@ async function fetchModel(urls: string[], onProgress?: Progress): Promise<Uint8A
 }
 
 let fileset: Promise<WasmFileset> | null = null
+let pairPromise: Promise<PoseLandmarker> | null = null
 let posePromise: Promise<PoseLandmarker> | null = null
 let handPromise: Promise<HandLandmarker | null> | null = null
 
@@ -52,20 +53,23 @@ async function create<T>(make: (delegate: 'GPU' | 'CPU') => Promise<T>): Promise
   }
 }
 
-export function loadPose(onProgress?: Progress): Promise<PoseLandmarker> {
-  if (!posePromise) {
-    posePromise = (async () => {
+export function loadPose(onProgress?: Progress, duo=false): Promise<PoseLandmarker> {
+  let pending=duo?pairPromise:posePromise
+  if (!pending) {
+    pending = (async () => {
       fileset ??= FilesetResolver.forVisionTasks(WASM)
       const [fs, buf] = await Promise.all([fileset, fetchModel(MODELS.pose, onProgress)])
       return create(delegate => PoseLandmarker.createFromOptions(fs, {
         baseOptions: { modelAssetBuffer: buf, delegate },
-        runningMode: 'VIDEO', numPoses: 1,
+        runningMode: 'VIDEO', numPoses: duo?2:1,
         minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
       }))
     })()
-    posePromise.catch(() => { posePromise = null })
+    if(duo) pairPromise=pending
+    else posePromise=pending
+    pending.catch(() => { if(duo) pairPromise=null; else posePromise = null })
   }
-  return posePromise
+  return pending
 }
 
 /** Hand Landmarker is optional: if it fails to load, fingertip estimates from Pose are used instead. */

@@ -34,6 +34,7 @@ export function MiniResult({ result: r }: { result: R }) {
           className="mt-2 font-black leading-none" style={{ fontSize: 'clamp(38px, 12vw, 58px)', textShadow: '0 5px 0 rgba(0,0,0,.15)' }}>
           {r.newRecord ? 'しんきろく！' : 'クリア！'}
         </motion.h1>
+        {r.team && <div className="rounded-full bg-indigo-950 px-5 py-2 text-xl font-black text-white">🩷 {r.team[0]} ＋ 🩵 {r.team[1]} ＝ {r.score}</div>}
         <div className="mt-1 text-lg font-black opacity-95">{info.title}</div>
         <div className="mt-3 flex gap-2">
           {[1, 2, 3].map(k => (
@@ -80,7 +81,7 @@ export function MiniResult({ result: r }: { result: R }) {
           )}
         </div>
         <div className="mt-4 grid w-full grid-cols-2 gap-3 pb-4">
-          <BigButton onClick={() => go(r.game === 'rhythm' ? { name: 'rhythm', mode: r.mode, run: Date.now(), song: r.song ?? 'starry' } : { name: r.game, mode: r.mode, run: Date.now() })} color="#24325F" className="text-xl">もういちど</BigButton>
+          <BigButton onClick={() => go(r.game === 'rhythm' ? { name: 'rhythm', mode: r.mode, run: Date.now(), song: r.song ?? 'starry' } : { name: r.game, ...(r.team?{duo:true}:{}), mode: r.mode, run: Date.now() })} color="#24325F" className="text-xl">もういちど</BigButton>
           <BigButton onClick={() => go(r.newStickers.length ? { name: 'stickers' } : r.game === 'rhythm' ? { name: 'songs', mode: r.mode } : { name: 'minis' })} color="rgba(255,255,255,.25)" className="text-xl">{r.newStickers.length ? 'シールちょう' : r.game === 'rhythm' ? 'ほかの きょく' : 'ミニゲーム'}</BigButton>
         </div>
       </div>

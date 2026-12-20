@@ -6,7 +6,7 @@ import type { SaveData } from './storage'
 export type MiniId = 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
 
 export interface MiniResult {
-  game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
+  team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
   learned: { word: Word; lang: Lang }[]; newStickers: string[]; best: number; newRecord: boolean; stars: number
 }
 

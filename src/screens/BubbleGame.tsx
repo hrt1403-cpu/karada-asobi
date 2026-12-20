@@ -33,7 +33,7 @@ interface Bubble {
   phase: number; wob: number; born: number; state: 'up' | 'pop'; popAt: number; vx: number
 }
 
-export function BubbleGame({ mode }: { mode: Mode }) {
+export function BubbleGame({ mode,duo=false }: { mode: Mode;duo?:boolean }) {
   const { save, update, go } = useStore()
   const s = save.settings
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -44,14 +44,14 @@ export function BubbleGame({ mode }: { mode: Mode }) {
     mission: null as null | { w: Word; lang: Lang; until: number }, nextMission: 0,
     cursors: new HandTracker(), frame: null as Frame | null, stage: null as Stage3D | null,
     bubbles: [] as Bubble[], parts: [] as Particle[], floats: [] as Floater[], rings: [] as { x: number; y: number; r: number; t: number; c: string }[],
-    score: 0, popped: 0, spawned: 0, learned: [] as { word: Word; lang: Lang }[], lastSay: 0, combo: 0, comboAt: 0,
+    team:[0,0], score: 0, popped: 0, spawned: 0, learned: [] as { word: Word; lang: Lang }[], lastSay: 0, combo: 0, comboAt: 0,
   })
   if (import.meta.env.DEV) (window as unknown as { __mini: unknown }).__mini = S.current // browser-test harness only
   const say = useCallback((text: string, l: Lang) => speak(text, { lang: l, volume: s.volume, rate: s.rate, enabled: s.voice, voiceURI: l === 'en' ? s.enVoice : s.jaVoice }), [s])
   const langOf = (): Lang => (mode === 'mix' ? (Math.random() < 0.5 ? 'en' : 'ja') : mode)
 
   const impact = useRef(new Impact('prism'))
-  const cam = useCameraPose(s.facing, f => { S.current.frame = f; S.current.cursors.update(f.hands, f.now) }, s.view !== 'camera' ? 96 : 0)
+  const cam = useCameraPose(s.facing, f => { S.current.frame = f; S.current.cursors.update(f.hands, f.now) }, s.view !== 'camera' ? 96 : 0,false,duo)
 
   const finish = useCallback(() => {
     const st = S.current
@@ -61,7 +61,7 @@ export function BubbleGame({ mode }: { mode: Mode }) {
     let result!: MiniResult
     update(d => {
       const r = saveMini(d, 'bubble', st.score, 0)
-      result = { game: 'bubble', mode, score: st.score, correct: st.popped, misses: 0, total: st.spawned, learned: st.learned, newStickers: r.earned, best: r.best, newRecord: r.newRecord, stars: st.score >= 900 ? 3 : st.score >= 450 ? 2 : 1 }
+      result = { team:duo?[...st.team]:undefined, game: 'bubble', mode, score: st.score, correct: st.popped, misses: 0, total: st.spawned, learned: st.learned, newStickers: r.earned, best: r.best, newRecord: r.newRecord, stars: st.score >= 900 ? 3 : st.score >= 450 ? 2 : 1 }
       return r.next
     })
     setTimeout(() => go({ name: 'miniResult', result }), 300)
@@ -89,7 +89,7 @@ export function BubbleGame({ mode }: { mode: Mode }) {
     st.spawned++
   }, [])
 
-  const pop = useCallback((b: Bubble, now: number, cw: number, ch: number) => {
+  const pop = useCallback((player:number,b: Bubble, now: number, cw: number, ch: number) => {
     const st = S.current
     b.state = 'pop'; b.popAt = now
     const fever = now < st.feverUntil
@@ -97,6 +97,7 @@ export function BubbleGame({ mode }: { mode: Mode }) {
     const basePts = b.kind === 'gold' ? 50 : b.kind === 'rainbow' ? 100 : b.kind === 'big' ? 20 : b.kind === 'small' ? 5 : 10
     st.combo = now - st.comboAt < 900 ? st.combo + 1 : 1; st.comboAt = now
     const pts = basePts * (missionHit ? 3 : 1) * (fever ? 2 : 1) + (st.combo >= 5 ? 5 : 0)
+    st.team[player]+=pts
     impact.current.hit(b.x,b.y); st.score += pts; st.popped++
     const col = b.kind === 'gold' ? '#FFD23C' : b.kind === 'rainbow' ? `hsl(${(now / 4) % 360},90%,60%)` : b.color?.color ?? '#9fd8ff'
     st.rings.push({ x: b.x, y: b.y, r: b.r, t: now, c: col })
@@ -202,7 +203,10 @@ export function BubbleGame({ mode }: { mode: Mode }) {
             b.obj.rotation.y += dt * 0.6
             if (b.kind === 'rainbow') { const m = b.obj.userData.mat as THREE.MeshPhysicalMaterial; m.color.setHSL((now / 900) % 1, 0.9, 0.6); m.emissive.setHSL((now / 900) % 1, 0.9, 0.4) }
           }
-          if ((st.phase === 'play' || st.phase === 'end') && b.y < ch - b.r * 0.3 && hands.some(h => Math.hypot(h.x - x, h.y - b.y) < b.r * 1.05 + 10)) { b.x = x; pop(b, now, cw, ch) }
+          if ((st.phase === 'play' || st.phase === 'end') && b.y < ch - b.r * .3) {
+            const hit=hands.find(h=>!h.lost && Math.hypot(h.x-x,h.y-b.y)<b.r*1.05+10)
+            if(hit){ b.x=x; pop(hit.id.startsWith('2')?1:0,b,now,cw,ch) }
+          }
           // mission colour sparkles
           if (st.mission && b.color?.id === st.mission.w.id && now < st.mission.until) {
             g.strokeStyle = `rgba(255,255,255,${0.55 + 0.35 * Math.sin(now / 120)})`; g.lineWidth = 4
@@ -236,7 +240,7 @@ export function BubbleGame({ mode }: { mode: Mode }) {
       for (const h of hands) {
         g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 5
         g.beginPath(); g.arc(h.x, h.y, 16, 0, Math.PI * 2); g.stroke()
-        g.strokeStyle = '#FF8FB8'; g.lineWidth = 6; g.lineCap = 'round'
+        g.strokeStyle = h.id.startsWith('2')?'#00dfff':'#FF8FB8'; g.lineWidth = 6; g.lineCap = 'round'
         g.beginPath(); g.moveTo(h.x, h.y + 16); g.lineTo(h.x, h.y + 46); g.stroke()
         g.fillStyle = 'rgba(160,220,255,.25)'; g.beginPath(); g.arc(h.x, h.y, 14, 0, Math.PI * 2); g.fill()
       }
@@ -273,10 +277,13 @@ export function BubbleGame({ mode }: { mode: Mode }) {
 
   const exit = () => { stopSpeech(); go({ name: 'minis' }) }
   return (
-    <MiniShell title={MINI_INFO.bubble.title} done={0} total={0} score={ui.score} timer={{ left: ui.left, total: DURATION, fever: ui.fever }} hideListen
+    <MiniShell title={duo?MINI_INFO.bubble.title+'・ふたり':MINI_INFO.bubble.title} done={0} total={0} score={ui.score} timer={{ left: ui.left, total: DURATION, fever: ui.fever }} hideListen
       prompt={null} mood={ui.mood} bubble={ui.bubble} bounce={ui.bounce} canvasRef={canvasRef} cam={cam}
       mirror={s.facing === 'user'} waiting={ui.waiting} glRef={glRef} gameView={s.view !== 'camera'}
       onListen={() => {}} onExit={exit} onBegin={begin}>
+      {duo && !ui.waiting && <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-evenly text-lg font-black text-white">
+        {S.current.team.map((pts,i)=><span key={i} className="rounded-full bg-indigo-950/90 px-4 py-1">{i?'🩵':'🩷'} {pts}</span>)}
+      </div>}
       {ui.count > 0 && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
           <div className="text-[120px] font-black text-white" style={{ textShadow: '0 6px 0 rgba(36,50,95,.5)' }}>{ui.count}</div>

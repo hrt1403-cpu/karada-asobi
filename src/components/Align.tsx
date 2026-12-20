@@ -8,9 +8,9 @@ export function useAlign() {
   const [hint,setHint] = useState('まんなかに たってね')
   const [ready,setReady] = useState(false)
   const since = useRef(0), done = useRef(false)
-  function check(p: LM[]|undefined, mirror:boolean, aspect:number, now:number) {
+  function check(p: LM[]|undefined, mirror:boolean, aspect:number, now:number, custom?:string) {
     if (done.current) return true
-    const msg = direction(p,mirror,aspect)
+    const msg = custom ?? direction(p,mirror,aspect)
     setHint(msg)
     if (!msg.startsWith('✨')) since.current = 0
     else {
@@ -26,7 +26,7 @@ export function useAlign() {
 export function Align({hint,skip}:{hint:string;skip:()=>void}) {
   return <div className="absolute inset-0 flex flex-col items-center justify-evenly bg-indigo-950/40 text-center text-white">
     <div className="flex items-center gap-2 rounded-3xl bg-white px-3 py-1 text-ink"><Mascot size={50} mood="think"/><strong className="text-xl" aria-live="polite">{hint}</strong></div>
-    <div className="grid place-items-center rounded-[45%] border-4 border-dashed border-white/80 bg-white/20 p-3"><BodyFigure action="idle" size={Math.min(150,innerHeight*.19)}/></div>
+    <div className="grid place-items-center rounded-[45%] border-4 border-dashed border-white/80 bg-white/20 p-3">{hint.includes('ふたり') && <span className="text-3xl">🩷　🩵</span>}<BodyFigure action="idle" size={Math.min(150,innerHeight*.19)}/></div>
     <button className="rounded-full bg-indigo-950/90 px-6 py-3 font-black" onClick={skip}>すぐ はじめる</button>
   </div>
 }
