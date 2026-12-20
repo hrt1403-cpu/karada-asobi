@@ -93,6 +93,18 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
         f.vy = h * (-0.48 + 0.224 * t)
       }
     }
+    if (id === 'pop') move(w * (0.88 - 0.38 * u), h * (0.7 - 0.15 * u))
+    if (id === 'ski' || id === 'picnic' || id === 'kick') {
+      const S = unit * 0.22,
+        cx = w * 0.5 + (id === 'picnic' ? 0.5 * S * u : 0)
+      const pts = Array.from({ length: 33 }, () => ({ x: cx, y: h * 0.4, v: 1 }))
+      pts[11].x -= S / 2
+      pts[12].x += S / 2
+      if (id === 'ski') pts[12].y += S * 0.165 * u
+      pts[25].y += S
+      pts[26].y += S * (1 - 0.55 * clamp((t - 2.14) / 0.4))
+      game.frame = { cw: w, ch: h, pts, now: t * 1000, hands: [], body: { cx, cy: h * 0.4, S, noseY: null } }
+    }
     game.play(stage)
   }
   return { game, frame }

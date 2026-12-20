@@ -1,4 +1,9 @@
 export const parks = {
+  kick: ['#2755cd', '#f8d965', '#112968', '#adff75', 'そらの サッカーじょう'],
+  ski: ['#2149a6', '#8bfbef', '#173576', '#ffda78', 'ほしふる ゲレンデ'],
+  picnic: ['#3bbadb', '#fff5ac', '#226047', '#ffec82', 'おやつの おか'],
+  pop: ['#7657ec', '#ffb3af', '#702c84', '#a0faf9', 'ゆめの そら'],
+
   mole: ['#157e89', '#c4f883', '#104e56', '#ffe564', 'きのこの もり'],
   slash: ['#5c39ac', '#ff996d', '#682e64', '#ffe157', 'おまつり ひろば'],
   keeper: ['#4765cb', '#75f2ff', '#214da1', '#6cfff1', 'こおりの スタジアム'],
@@ -226,15 +231,88 @@ export function panorama(id: Park) {
     bottom +
     '"/><rect width="1200" height="540" fill="url(#sky)"/>' +
     dot(540, 270, 340, 'url(#glow)') +
-    (id === 'rhythm'
-      ? galaxy()
-      : id === 'bubble'
-        ? reef()
-        : id === 'mole'
-          ? forest()
-          : id === 'slash'
-            ? festival()
-            : arena(id === 'keeper')) +
+    (id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
+      ? outdoors(id)
+      : id === 'rhythm'
+        ? galaxy()
+        : id === 'bubble'
+          ? reef()
+          : id === 'mole'
+            ? forest()
+            : id === 'slash'
+              ? festival()
+              : arena(id === 'keeper')) +
     '</svg>'
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
+}
+
+function outdoors(id: Park) {
+  const clouds = repeat(8, (i) =>
+    group(
+      55 + 155 * i,
+      90 + ((i * 91) % 253),
+      0.55 + (i % 3) * 0.25,
+      dot(-40, 0, 36, '#ffffff99') + dot(0, -23, 52, '#ffffff99') + dot(52, -4, 31, '#ffffff99'),
+    ),
+  )
+  if (id === 'kick')
+    return (
+      clouds +
+      fans(320) +
+      path('M0 440H1200V900H0Z', '#19b27c') +
+      repeat(6, (i) =>
+        path('M' + i * 200 + ' 900l' + (600 - i * 200) * 0.7 + ' -460h30L' + (i * 200 + 100) + ' 900Z', '#149f66'),
+      ) +
+      '<ellipse cx="600" cy="740" rx="260" ry="78" fill="none" stroke="white" stroke-opacity=".55" stroke-width="9"/>'
+    )
+  if (id === 'ski')
+    return (
+      repeat(80, (i) => dot((i * 137) % 1200, (i * 71) % 410, 1 + (i % 3), 'white')) +
+      repeat(9, (i) =>
+        group(
+          150 * i,
+          415,
+          1 + (i % 4) * 0.21,
+          path('M-173 0L0 -171L188 0Z', '#839ae5') +
+            path('M-80 -92L0 -171L94 -86L33 -105L4 -75L-31 -111Z', '#efffff'),
+        ),
+      ) +
+      hill('#ecffff', 399, 20) +
+      path('M495 398H705L1170 900H30Z', '#bee6ff') +
+      repeat(26, (i) =>
+        group(
+          600 + (i % 2 ? 1 : -1) * (160 + i * 21),
+          409 + i * 18,
+          0.4 + i * 0.04,
+          path('M-64 0L0 -155L64 0Z', '#138698') + path('M-45 -59L0 -157L45 -59Z', '#fff'),
+        ),
+      )
+    )
+  if (id === 'pop')
+    return (
+      clouds +
+      hill('#ff9bce', 573, 46) +
+      hill('#ba88ed', 672, 32) +
+      hill('#886dda', 766, 48) +
+      repeat(44, (i) => group((i * 163) % 1200, (i * 251) % 900, 0.4 + (i % 3) * 0.4, star))
+    )
+  return (
+    clouds +
+    hill('#8fcf64', 425, 56) +
+    hill('#68c755', 536, 35) +
+    hill('#c1f36c', 679, 45) +
+    repeat(9, (i) =>
+      group(
+        i * 150,
+        560 + (i % 3) * 37,
+        0.65 + (i % 4) * 0.12,
+        path('M-14 0L-9 -100H9L14 0Z', '#9c5435') +
+          dot(0, -125, 78, '#219e62') +
+          dot(-17, -154, 52, '#45c860') +
+          dot(-38, -129, 15, '#ff4254') +
+          dot(37, -99, 17, '#ff9941'),
+      ),
+    ) +
+    repeat(60, (i) => dot((i * 73) % 1200, 705 + ((i * 31) % 195), 5 + (i % 6), i % 2 ? '#fff' : '#ffbe36'))
+  )
 }

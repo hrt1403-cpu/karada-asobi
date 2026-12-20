@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fitCanvas, drawFloaters, drawParticles } from '../lib/fx'
+import { BodyFigure } from '../components/BodyFigure'
 import { Theatre } from './toys'
 import { panorama, type Park } from './scenery'
 import { rehearsal } from './demo'
@@ -71,6 +72,20 @@ export function PlayDemo({ id, pair, step }: { id: Park; pair: boolean; step: nu
     >
       <canvas ref={gl} className="absolute inset-0 h-full w-full" />
       <canvas ref={fx} className="absolute inset-0 h-full w-full" />
+      {(id === 'kick' || id === 'ski' || id === 'picnic') && (
+        <div
+          className="absolute left-2 top-2 rounded-2xl bg-white/90 transition-transform duration-700"
+          style={{
+            transform:
+              step === 0 ? 'none' : id === 'ski' ? 'rotate(18deg)' : id === 'picnic' ? 'translateX(38px)' : 'none',
+          }}
+        >
+          <BodyFigure
+            action={id === 'kick' && step === 2 ? 'oneLeg' : 'idle'}
+            size={Math.min(90, innerHeight * 0.13)}
+          />
+        </div>
+      )}
       <strong className="absolute right-2 top-2 rounded-full bg-yellow-200 px-3 py-1 text-indigo-950">
         ★ {score}
       </strong>

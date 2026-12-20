@@ -6,10 +6,16 @@ import { Garden } from './garden'
 import { Ice } from './ice'
 import { Canyon } from './canyon'
 import { Lagoon } from './lagoon'
+import { Field } from './field'
 import { Harvest } from './harvest'
 
 export function makeRun(id: Park, mode: Mode, song?: string): Run {
   switch (id) {
+    case 'kick':
+    case 'ski':
+    case 'pop':
+    case 'picnic':
+      return new Field(id, mode)
     case 'rhythm':
       return new Orbit(mode, song)
     case 'keeper':
@@ -24,9 +30,21 @@ export function makeRun(id: Park, mode: Mode, song?: string): Run {
       return new Canyon(id, mode)
   }
 }
-const tool = { keeper: 'glove', rhythm: 'stick', bubble: 'wand', mole: 'hammer', slash: 'blade', homerun: 'bat' }
+const tool = {
+  kick: '',
+  ski: '',
+  picnic: '',
+  pop: 'wand',
+  keeper: 'glove',
+  rhythm: 'stick',
+  bubble: 'wand',
+  mole: 'hammer',
+  slash: 'blade',
+  homerun: 'bat',
+}
 
 export function drawTools(id: Park, { hands, models, g, unit }: Stage) {
+  if (!tool[id]) return
   for (const a of hands) {
     const side = a.id.endsWith('L') ? -1 : 1
     const size = unit * (id === 'homerun' ? 0.139 : id === 'bubble' ? 0.051 : 0.076)

@@ -46,7 +46,16 @@ function toy(id: string) {
       add(0xff858b, k * 0.5, y - 0.16, z - 0.08, 0.137, 0.062, 0.061)
     }
   }
-  if (id === 'mole' || id.startsWith('bear')) {
+  if (id === 'skiBoard') {
+    add(0xff1970, 0, 0, 0, 0.33, 1.25, 0.29, 0.02)
+    add(cream, 0, -0.68, 0.24, 0.27, 0.12, 0.08)
+    add(gold, 0, -0.92, 0.21, 0.22, 0.08, 0.07)
+  } else if (id === 'basket') {
+    add(0xb75521, 0, 0, 0, 1.32, 0.55, 0.68)
+    for (let j = -4; j <= 4; j++) add(0xe68b26, j * 0.264, 0, 0.34, 0.16, 0.46, 0.31)
+    add(gold, 0, 0.31, 0.38, 1.48, 0.19, 0.5)
+    add(0xff4c67, 0, -0.06, 0.72, 0.26, 0.26, 0.13)
+  } else if (id === 'mole' || id.startsWith('bear')) {
     const mole = id === 'mole',
       fur = mole ? 0x995a42 : 0xe99b49,
       cap = mole ? gold : id === 'bearRed' ? red : 0x197ae4

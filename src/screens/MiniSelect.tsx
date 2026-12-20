@@ -9,7 +9,7 @@ import { MINI_INFO, type MiniId } from '../lib/mini'
 
 const LANGS: [Mode, string][] = [['en', 'English'], ['ja', 'にほんご'], ['mix', 'ミックス']]
 
-const badges = {mole:'mole', keeper:'ball', homerun:'bat', bubble:'bubble', rhythm:'note', slash:'watermelon', flight:'flight', reef:'reef'}
+const badges = {kick:'kick',ski:'ski',picnic:'picnic',pop:'pop',mole:'mole', keeper:'ball', homerun:'bat', bubble:'bubble', rhythm:'note', slash:'watermelon', flight:'flight', reef:'reef'}
 
 export function MiniSelect() {
   const { go, save } = useStore()
@@ -51,6 +51,7 @@ export function MiniSelect() {
                 <span className="absolute right-3 top-2 -z-10 rotate-12 drop-shadow-lg"><StickerIcon id={badges[id]} size={86}/></span>
                 <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-indigo-950/80 px-3 py-1 text-sm font-black text-yellow-200">{Icon.star(18)} ベスト {save.miniBest?.[id] ?? 0}</span>
                 <div className="font-black drop-shadow-md">
+                  {i<4&&<span className="rounded-full bg-yellow-200 px-2 py-0.5 text-xs text-indigo-950">{i<2?'スポーツ':'かんたん'} ・ {id==='kick'?'ひざ':id==='pop'?'て':'からだ'}</span>}
                   <div className="text-[23px] leading-tight">{info.title}</div>
                   <div className="jp mt-1 text-[15px]">{info.sub}</div>
                 </div>
@@ -58,7 +59,7 @@ export function MiniSelect() {
             )
           })}
         </div>
-        <p className="mt-5 text-center text-sm font-bold text-white/90">スマホを たてかけて、てが とどく くらいに はなれて あそんでね</p>
+        <p className="mt-5 text-center text-sm font-bold text-white/90">スマホを たてかけて、まわりに ものが ないか みてね</p>
       </div>
     </div>
   )

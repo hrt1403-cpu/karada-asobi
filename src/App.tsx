@@ -22,7 +22,7 @@ export type Screen =
   | { name: 'home' } | { name: 'modes' } | { name: 'stages'; mode: Mode }
   | { name: 'game'; mode: Mode; stage: number; run: number } | { name: 'clear'; result: GameResult }
   | { name: 'stickers' } | { name: 'settings' }
-  | { name: 'minis' } | { name:'flight'|'reef'; mode:Mode; run:number } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'bubble'; duo?: boolean; mode: Mode; run: number } | { name: 'homerun'; mode: Mode; run: number } | { name: 'rhythm'; mode: Mode; run: number; song: string } | { name: 'songs'; mode: Mode } | { name: 'miniResult'; result: MiniRes }
+  | { name: 'minis' } | {name:'kick'|'ski'|'picnic'|'pop';mode:Mode;run:number} | { name:'flight'|'reef'; mode:Mode; run:number } | { name: 'mole'; mode: Mode; run: number } | { name: 'slash'; mode: Mode; run: number } | { name: 'keeper'; mode: Mode; run: number } | { name: 'bubble'; duo?: boolean; mode: Mode; run: number } | { name: 'homerun'; mode: Mode; run: number } | { name: 'rhythm'; mode: Mode; run: number; song: string } | { name: 'songs'; mode: Mode } | { name: 'miniResult'; result: MiniRes }
 
 interface Store {
   aligned:{current:boolean}
@@ -62,6 +62,7 @@ export function App() {
           {screen.name === 'stickers' && <StickerBook />}
           {screen.name === 'settings' && <Settings />}
           {screen.name === 'minis' && <MiniSelect />}
+          {(screen.name==='kick'||screen.name==='ski'||screen.name==='picnic'||screen.name==='pop') && <Arcade id={screen.name} mode={screen.mode}/> }
           {screen.name === 'mole' && <Arcade id="mole" mode={screen.mode} />}
           {screen.name === 'slash' && <Arcade id="slash" mode={screen.mode} />}
           {screen.name === 'keeper' && <Arcade id="keeper" mode={screen.mode} />}

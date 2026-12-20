@@ -85,3 +85,34 @@ for (const [w, h] of [
   }
 }
 console.log('Tutorial hits and timing passed')
+
+import { Field } from '../src/arcade/field'
+for (const id of ['kick', 'ski', 'picnic', 'pop'] as const) {
+  const silent = new Field(id, 'ja')
+  for (let i = 0; i < 2410; i++) step(silent)
+  assert.equal(silent.score, 0, id + ' must require real input')
+  for (const [w, h] of [
+    [340, 520],
+    [820, 245],
+  ]) {
+    const clip = rehearsal(id, false, w, h)
+    for (let i = 0; i < 229; i++) clip.frame({ ...stage, w, h, unit: Math.min(w, h), hands: [], dt: 1 / 60 })
+    assert.ok(clip.game.score > 0, id + ' demonstration')
+    assert.ok(clip.game.learned.length > 0)
+  }
+}
+const kick = new Field('kick', 'ja')
+const pts = Array.from({ length: 33 }, () => ({ x: 200, y: 350, v: 1 }))
+pts[25].y = pts[26].y = 450
+kick.frame = { cw: 400, ch: 700, now: 0, body: { cx: 200, cy: 200, S: 100, noseY: 140 }, hands: [], pts }
+for (let i = 0; i < 40; i++) step(kick)
+pts[25].y = 400
+for (let i = 0; i < 200; i++) step(kick)
+assert.equal(kick.hits, 1, 'holding a knee up must not repeatedly score')
+pts[25].y = 450
+for (let i = 0; i < 20; i++) step(kick)
+pts[26].v = 0.2
+pts[26].y = 400
+for (let i = 0; i < 90; i++) step(kick)
+assert.equal(kick.hits, 1, 'low-confidence knee must not score')
+console.log('New sports, body controls and balloons passed')

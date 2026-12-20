@@ -20,7 +20,7 @@ const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mo
  * topInset: in game view the camera frame is fitted into the area BELOW the question card.
  * (In camera view the overlay must match the full-screen video.)
  */
-export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false, duo=false) {
+export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false, duo=false, posture:'hands'|'shoulders'|'knees'='hands') {
   const align = useAlign()
   const videoRef = useRef<HTMLVideoElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -29,7 +29,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
   const [loadPct, setLoadPct] = useState(0)
   const poseRef = useRef<Detector | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
-  const tracking=useTracking(phase==='ready',videoRef,streamRef,poseRef,facing,duo,true)
+  const tracking=useTracking(phase==='ready',videoRef,streamRef,poseRef,facing,duo,posture==='hands')
   const cb = useRef(onFrame)
   cb.current = onFrame
 
@@ -111,12 +111,16 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
       // test harness: screen-space hands injected directly
       const mh = MOCK ? (window as unknown as { __mockHands?: ScreenHand[] }).__mockHands : undefined
       if (mh && menu && !align.done) align.skip()
-      if (!mh && !align.check(lm, mirror, vw/vh, now)) hands.length = 0
+      if(posture!=='hands'){
+        const knees=[23,24,25,26].every(i=>lm?.[i] && (lm[i].visibility??1)>.58 && lm[i].y<.98)
+        const hint=!body?'かたを みせてね':posture==='knees'&&!knees?'ひざを みせてね':Math.abs(body.cx/cw-.5)>.17?'まんなかに たってね':'✨ ばっちり！'
+        if(!align.check(lm,mirror,vw/vh,now,hint))body=null
+      }else if (!mh && !align.check(lm, mirror, vw/vh, now)) hands.length = 0
       cb.current({ hands: mh ?? hands, body: mh && !body ? { cx: cw / 2, cy: ch * 0.45, S: cw * 0.25, noseY: ch * 0.3 } : body, now, cw, ch, pts })
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [phase, facing, topInset])
+  }, [phase, facing, topInset,posture])
 
   return { tracking, duo, align, videoRef, boxRef, phase, err, loadPct, start }
 }

@@ -38,6 +38,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
     combo: 0,
     fever: false,
   })
+  const posture = id === 'kick' ? 'knees' : id === 'ski' || id === 'picnic' ? 'shoulders' : 'hands'
   const cam = useCameraPose(
     settings.facing,
     (f) => {
@@ -47,6 +48,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
     0,
     false,
     duo,
+    posture,
   )
   const title = MINI_INFO[id].title + (duo ? '・ふたり' : game instanceof Orbit ? '・' + game.def.title : '')
   const [, , shade, accent, place] = parks[id]
@@ -137,8 +139,9 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
         .map((a) => ({ ...a, prev: previous.get(a.id) ?? a }))
       previous.clear()
       for (const hand of hands) previous.set(hand.id, { x: hand.x, y: hand.y })
+      if (posture !== 'hands' && game.frame && now - game.frame.now > 350) game.frame = null
       if (game.phase === 'wait') {
-        seen = hands.length ? seen + dt : 0
+        seen = (posture === 'hands' ? hands.length : game.frame?.body) ? seen + dt : 0
         if (seen > 0.55) begin()
       } else if (game.phase === 'count') {
         count -= dt
@@ -165,7 +168,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       }
       drawParticles(g, game.particles, dt)
       drawFloaters(g, game.floats, now)
-      drawTools(id, {g,w,h,unit,models,hands,dt})
+      drawTools(id, { g, w, h, unit, models, hands, dt })
       models.end()
       if (now >= sync) {
         const counter = game.counter,
@@ -249,6 +252,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
         {cam.phase === 'ready' && waiting && (
           <Align
             hint={cam.align.hint}
+            handsFree={posture !== 'hands'}
             skip={() => {
               cam.align.skip()
               begin()

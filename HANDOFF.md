@@ -92,3 +92,7 @@ npm run build      # tsc の型チェックをして dist/ に出力（base: './
 参考にした公開資料
 - Räsänen, Kakouros & Soderstrom の ManyBabies 解析データ（github.com/orasanen/IDS_predictability の saves/F0_trajectories_and_metadata_ManyBabies.mat）。英語の子ども向け677件と大人向け397件、BabyID 11種類。発話ごとの有声音高の10〜90パーセンタイル幅の中央値は約6.95半音と5.72半音。英語の抑揚幅の参考に限り、語尾の形は転用していない。
 - Cox ほかの研究の再分析（github.com/bsiepe/ids-meta-replication、robustness_replication_case_study.html）。日本語を含むモデルの結果を参照。日本語の親子の録音は入手できず、今回の調整では使用していない。
+
+### 追加の4本
+
+`src/arcade/field.ts` がひざポン サッカー、きらきら スキー、もぐもぐ キャッチ、ポンポン ふうせんの本体。40秒制。最初の3本では手首を追跡開始条件にせず、膝や肩の見え方でカメラを合わせる。お手本の音声は262〜273。開発用の姿勢入力は `src/arcade/demo.ts` のお手本の中だけで使用し、本番の判定はカメラから取得する。
