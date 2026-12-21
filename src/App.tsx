@@ -1,3 +1,4 @@
+import { category, recordBest } from './lib/rank'
 import { Arcade } from './arcade/Arcade'
 import { VoyageGame } from './screens/VoyageGame'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -60,10 +61,24 @@ export function App() {
   useEffect(() => {
     setVolume(save.settings.volume)
   }, [save.settings.volume])
-  const go = useCallback((s: Screen) => {
-    setScreen(s)
-    window.scrollTo(0, 0)
-  }, [])
+  const go = useCallback(
+    (s: Screen) => {
+      if (s.name === 'miniResult') {
+        const r = s.result
+        const board = category(r.game, !!r.team, r.song)
+        const previous = save.club?.players.find((p) => p.tag === save.club?.active)?.best[board] ?? 0
+        if (save.club)
+          s = {
+            ...s,
+            result: { ...r, best: Math.max(previous, r.score), newRecord: previous > 0 && r.score > previous },
+          }
+        update((d) => (d.club ? { ...d, club: recordBest(d.club, board, r.score) } : d))
+      }
+      setScreen(s)
+      window.scrollTo(0, 0)
+    },
+    [update, save.club],
+  )
   const key =
     'run' in screen
       ? `${screen.name}-${screen.mode}-${screen.run}`

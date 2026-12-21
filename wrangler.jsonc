@@ -1,0 +1,9 @@
+{
+ "name":"karada-asobi",
+ "main":"worker/index.ts",
+ "compatibility_date":"2025-06-01",
+ "assets":{"directory":"./docs","run_worker_first":["/api/rank/*"]},
+ "durable_objects":{"bindings":[{"name":"LEAGUE","class_name":"League"}]},
+ "ratelimits":[{"name":"PUBLISH_LIMIT","namespace_id":"734251","simple":{"limit":30,"period":60}}],
+ "migrations":[{"tag":"v1","new_sqlite_classes":["League"]}]
+}

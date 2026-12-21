@@ -14,11 +14,11 @@ export function ParentGate({ onPass, onClose }: { onPass: () => void; onClose: (
   return (
     <Modal onClose={onClose}>
       <h2 className="text-2xl font-black">おうちの方へ</h2>
-      <p className="mt-1 font-bold text-ink/75">設定を開くには、答えを選んでください。</p>
+      <p className="mt-1 font-bold text-ink/75">先に進むには、答えを選んでください。</p>
       <p className="my-5 text-center text-5xl font-black tabular-nums">{a} + {b} = ?</p>
       <div className="grid grid-cols-2 gap-3">
         {opts.map(o => (
-          <button key={o} onClick={() => { tapFx(); if (o === a + b) onPass(); else setWrong(true) }}
+          <button data-touch key={o} onClick={() => { tapFx(); if (o === a + b) onPass(); else setWrong(true) }}
             className="btn3d rounded-2xl bg-[#EEF3FF] py-4 text-3xl font-black tabular-nums">{o}</button>
         ))}
       </div>

@@ -23,7 +23,7 @@ export function SongSelect({ mode }: { mode: Mode }) {
         </header>
         <ol className="mt-6 grid gap-5 pb-8 md:grid-cols-2">
           {SONGS.map((s, i) => {
-            const best = save.miniBest?.[`rhythm-${s.id}`] ?? 0
+            const best = (save.club?.players.find(p=>p.tag===save.club?.active)?.best ?? save.miniBest)?.[`rhythm-${s.id}`] ?? 0
             return (
               <motion.li
                 key={s.id}

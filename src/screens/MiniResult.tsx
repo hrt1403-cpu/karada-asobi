@@ -1,3 +1,4 @@
+import { League } from '../components/League'
 import { Replay } from '../components/Lesson'
 import { motion } from 'framer-motion'
 import { useEffect } from 'react'
@@ -95,6 +96,7 @@ export function MiniResult({ result: r }: { result: R }) {
                         : `せいかい ${r.correct} / ${r.total}`}
             ・ベスト {r.best}
           </div>
+          <div className="mt-3"><League result={r} /></div>
           {r.harvest && (
             <div className="mt-3 flex justify-center gap-3 rounded-2xl bg-orange-50 p-3 text-lg font-black text-orange-800">
               <span>さいこう {r.harvest.bestCombo} コンボ</span>

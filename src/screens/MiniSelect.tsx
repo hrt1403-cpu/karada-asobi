@@ -1,3 +1,4 @@
+import { League } from '../components/League'
 import { useState } from 'react'
 import { useStore } from '../App'
 import { ParentGate } from '../components/ParentGate'
@@ -51,6 +52,7 @@ export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
   const { go, save, remote, setRemote } = useStore()
   const [gate, setGate] = useState(false)
   const [group, choose] = useState('すべて')
+  const best = save.club?.players.find((p) => p.tag === save.club?.active)?.best
   const pair = group === 'ふたり'
   function play(id: MiniId) {
     tapFx()
@@ -105,6 +107,7 @@ export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
             {Icon.gear(24)}
           </button>
         </header>
+        <League />
         <section className="showcase">
           <button className="feature" onClick={() => play('slash')}>
             <FruitShow />
@@ -153,7 +156,17 @@ export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
               <button key={id} onClick={() => play(id)}>
                 <span className="poster" style={{ background: covers[id] }}>
                   <span className="best">
-                    {Icon.star(16)} {save.miniBest?.[id] ?? 0}
+                    {Icon.star(16)}{' '}
+                    {best
+                      ? id === 'rhythm'
+                        ? Math.max(
+                            0,
+                            ...Object.entries(best)
+                              .filter(([key]) => key.startsWith('rhythm-'))
+                              .map(([, v]) => v),
+                          )
+                        : (best[pair ? id + '-duo' : id] ?? 0)
+                      : (save.miniBest?.[id] ?? 0)}
                   </span>
                   <span className="toy">
                     <StickerIcon id={info.sticker} size={128} />

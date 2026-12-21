@@ -19,6 +19,7 @@ export interface Mastery { c: number; m: number; last: number }
 export interface HistoryEntry { at: number; mode: Mode; stage: number; score: number; correct: number; misses: number }
 
 export interface SaveData {
+  club?: import('./rank').Club
   v: 1
   points: number
   stickers: string[]

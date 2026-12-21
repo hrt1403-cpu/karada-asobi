@@ -9,7 +9,7 @@
     "dev": "npm run copy-wasm && vite --host",
     "build": "npm run copy-wasm && tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "test": "tsx scripts/test-detect.ts && tsx scripts/test-face.ts && tsx scripts/test-play.ts && tsx scripts/test-speech.ts && tsx scripts/test-arcade.ts"
+    "test": "tsx scripts/test-detect.ts && tsx scripts/test-face.ts && tsx scripts/test-play.ts && tsx scripts/test-speech.ts && tsx scripts/test-arcade.ts && tsx scripts/test-rank.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "1.4.0",

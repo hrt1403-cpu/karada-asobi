@@ -215,7 +215,7 @@ export function Settings() {
       {reset && (
         <Modal onClose={() => setReset(false)}>
           <h2 className="text-xl font-black">本当にリセットしますか？</h2>
-          <p className="mt-2 font-bold text-ink/70">集めたシールやポイントは元に戻せません。</p>
+          <p className="mt-2 font-bold text-ink/70">名前・シール・ポイント・端末の記録が消えます。公開した記録は残り、取り消せなくなります。先にランキングで公開をやめてください。</p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <BigButton onClick={() => setReset(false)} color="#6B7699" className="text-lg">
               やめる
