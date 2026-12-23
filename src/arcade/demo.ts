@@ -127,6 +127,24 @@ export function rehearsal(id: Park, pair: boolean, w: number, h: number) {
         f.vy = h * (-0.48 + 0.224 * t)
       }
     }
+    if (id === 'hoops') {
+      const a = clamp((t - 1.62) / 0.42) - clamp((t - 2.7) / 0.48)
+      const S = unit * 0.26,
+        cy = h * 0.49
+      game.frame = { cw: w, ch: h, now: t * 1000, pts: null, hands: [], body: { cx: w * 0.5, cy, S, noseY: null } }
+      for (const k of [-1, 1]) move(w * 0.5 + k * S * 0.34, cy + S * (0.45 - a * 1.12), k < 0 ? 'L' : 'R')
+    }
+    if (id === 'racer') {
+      const S = unit * 0.24,
+        cy = h * 0.42
+      const tilt = -0.25 * clamp((t - 1.1) / 0.8) + 0.5 * clamp((t - 3.35) / 0.8)
+      const pts = Array.from({ length: 33 }, (_, i) => ({
+        x: w / 2 + ((i === 11 ? -1 : 1) * S) / 2,
+        y: cy + ((i === 11 ? -1 : 1) * tilt * S) / 2,
+        v: 1,
+      }))
+      game.frame = { cw: w, ch: h, now: t * 1000, pts, hands: [], body: { cx: w / 2, cy, S, noseY: null } }
+    }
     if (id === 'boxing') {
       for (const side of [-1, 1]) {
         const punch = Math.max(0, 1 - Math.abs(t - (side < 0 ? 1.48 : 3.1)) / 0.38)

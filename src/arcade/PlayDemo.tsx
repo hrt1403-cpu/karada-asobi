@@ -31,11 +31,13 @@ export function PlayDemo({ id, pair, step }: { id: Park; pair: boolean; step: nu
       raf = 0
     // Hold at the end of each spoken line if the voice needs more time.
     const beats =
-      id === 'daruma'
-        ? [0, 2.45, 4.74, 7.1]
-        : id === 'jump'
-          ? [0, 1.4, 2.65, 3.84]
-          : [0, 0.64, 1.83, 3.84, 6.12, 9.48]
+      id === 'hoops' || id === 'racer'
+        ? [0, 1.1, 2.45, 4.85]
+        : id === 'daruma'
+          ? [0, 2.45, 4.74, 7.1]
+          : id === 'jump'
+            ? [0, 1.4, 2.65, 3.84]
+            : [0, 0.64, 1.83, 3.84, 6.12, 9.48]
     function draw(now: number) {
       const c = fx.current
       if (!c) return
@@ -77,16 +79,26 @@ export function PlayDemo({ id, pair, step }: { id: Park; pair: boolean; step: nu
     >
       <canvas ref={gl} className="absolute inset-0 h-full w-full" />
       <canvas ref={fx} className="absolute inset-0 h-full w-full" />
-      {(id === 'kick' || id === 'ski' || id === 'picnic') && (
+      {(id === 'hoops' || id === 'racer' || id === 'kick' || id === 'ski' || id === 'picnic') && (
         <div
           className="absolute left-2 top-2 rounded-2xl bg-white/90 transition-transform duration-700"
           style={{
             transform:
-              step === 0 ? 'none' : id === 'ski' ? 'rotate(18deg)' : id === 'picnic' ? 'translateX(38px)' : 'none',
+              step === 0
+                ? 'none'
+                : id === 'racer'
+                  ? step === 1
+                    ? 'rotate(-17deg)'
+                    : 'rotate(17deg)'
+                  : id === 'ski'
+                    ? 'rotate(18deg)'
+                    : id === 'picnic'
+                      ? 'translateX(38px)'
+                      : 'none',
           }}
         >
           <BodyFigure
-            action={id === 'kick' && step === 2 ? 'oneLeg' : 'idle'}
+            action={id === 'hoops' && step === 1 ? 'bothHands' : id === 'kick' && step === 2 ? 'oneLeg' : 'idle'}
             size={Math.min(90, innerHeight * 0.13)}
           />
         </div>

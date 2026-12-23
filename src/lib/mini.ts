@@ -3,7 +3,7 @@ import type { Mode } from '../data/stages'
 import type { Word } from '../data/words'
 import type { SaveData } from './storage'
 
-export type MiniId = 'boxing'|'daruma'|'jump'|'kick'|'ski'|'picnic'|'pop' | 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
+export type MiniId = 'racer'|'hoops'|'boxing'|'daruma'|'jump'|'kick'|'ski'|'picnic'|'pop' | 'flight' | 'reef' | 'mole' | 'slash' | 'keeper' | 'rhythm' | 'bubble' | 'homerun'
 
 export interface MiniResult {
   outcome?:'win'|'out';harvest?:{bestCombo:number;smashed:number};team?:number[]; game: MiniId; mode: Mode; song?: string; score: number; correct: number; misses: number; total: number
@@ -11,6 +11,8 @@ export interface MiniResult {
 }
 
 export const MINI_INFO: Record<MiniId, { title: string; sub: string; color: string; sticker: string }> = {
+  hoops:{title:'ゆうやけ バスケ',sub:'りょうてで シュート！',color:'#ef5025',sticker:'hoops'},
+  racer:{title:'ほしぞら レーサー',sub:'からだで ハンドルそうさ！',color:'#5237de',sticker:'racer'},
   boxing:{title:'スター ボクシング',sub:'ひかる ミットに ワンツー！',color:'#6634cb',sticker:'boxing'},
   daruma:{title:'だるまさんが ころんだ',sub:'あしぶみで すすんで ピタッ！',color:'#dd284d',sticker:'daruma'},
   jump:{title:'ぴょんぴょん ハードル',sub:'バーが ひかったら ちいさく ジャンプ！',color:'#1258be',sticker:'jump'},

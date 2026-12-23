@@ -260,8 +260,7 @@ assert.equal(chase.outcome, 'win')
 const gentle = new Daruma('daruma', 'ja')
 for (let i = 0; i < 60; i++) march(gentle, 25 + (i % 2), false, 0, 4)
 assert.equal(gentle.steps, 0)
-for (let i = 0; i < 6; i++)
-  for (let j = 0; j < 20; j++) march(gentle, 25 + (i % 2), false, 0, 10)
+for (let i = 0; i < 6; i++) for (let j = 0; j < 20; j++) march(gentle, 25 + (i % 2), false, 0, 10)
 assert.equal(gentle.steps, 6)
 for (let i = 0; i < 50; i++) march(gentle, 0, i >= 16 && i < 36)
 for (let i = 0; i < 50; i++) march(gentle, 0, i < 9, 18)
@@ -281,7 +280,14 @@ for (const dt of [1 / 60, 0.1]) {
 const boxer = new Boxing('boxing', 'ja')
 function punch(x: number, z: number) {
   const pts = Array.from({ length: 33 }, (_, i) => ({ x, y: 322, z: i === 15 ? z : 0, v: 1 }))
-  boxer.frame = { pts, body: { cx: 200, cy: 322, S: 100, noseY: null }, now: boxer.time * 1000, hands: [], cw: 400, ch: 700 }
+  boxer.frame = {
+    pts,
+    body: { cx: 200, cy: 322, S: 100, noseY: null },
+    now: boxer.time * 1000,
+    hands: [],
+    cw: 400,
+    ch: 700,
+  }
   step(boxer, { x, y: 322 })
 }
 for (let i = 0; i < 60; i++) punch(120, 0)
@@ -294,3 +300,79 @@ punch(280, 0)
 punch(280, -40)
 assert.equal(boxer.hits, 2)
 console.log('Boxing tutorial, forward punches, held guard and retraction passed')
+
+const basketDemo = rehearsal('hoops', false, 400, 700)
+for (let i = 0; i < 280; i++) basketDemo.frame({ ...stage, hands: [] })
+assert.equal(basketDemo.game.hits, 1)
+assert.equal(basketDemo.game.score, 30)
+
+import { Hoops } from '../src/arcade/hoops'
+import { Racer } from '../src/arcade/racer'
+for (const dt of [1 / 60, 0.1]) {
+  for (const [w, h] of [
+    [360, 600],
+    [820, 280],
+  ]) {
+    for (const id of ['racer', 'hoops'] as const) {
+      const clip = rehearsal(id, false, w, h)
+      for (let i = 0; i < 4.8 / dt; i++) clip.frame({ ...stage, w, h, unit: Math.min(w, h), hands: [], dt })
+      assert.equal(clip.game.hits, 1, id + ' demo')
+      assert.equal(clip.game.learned.length > 0, true)
+    }
+  }
+}
+for (const game of [new Racer('racer', 'ja'), new Hoops('hoops', 'en')]) {
+  for (let i = 0; i < 2700; i++) if (step(game)) break
+  assert.equal(game.score, 0)
+  assert.equal(game.hits, 0)
+  if (game instanceof Racer) assert.equal(game.misses, 18)
+}
+const shot = new Hoops('hoops', 'ja')
+function toss(y: number, x = 200) {
+  shot.time += 1 / 30
+  shot.frame = {
+    pts: null,
+    cw: 400,
+    ch: 700,
+    now: shot.time * 1000,
+    body: { cx: 200, cy: 330, S: 100, noseY: null },
+    hands: [],
+  }
+  shot.play({
+    ...stage,
+    dt: 1 / 30,
+    hands: ['L', 'R'].map((id, i) => ({ id, x: x + 30 * (i ? 1 : -1), y }) as Hand),
+  })
+}
+for (let i = 0; i < 50; i++) toss(255)
+assert.equal(shot.total, 0)
+toss(380)
+for (let i = 0; i < 70; i++) toss(255)
+assert.equal(shot.hits, 1)
+for (let i = 0; i < 20; i++) toss(380, 268)
+for (let i = 0; i < 50; i++) toss(250, 268)
+assert.equal(shot.misses, 1)
+assert.equal(shot.score, 30)
+console.log('Basketball reset, aiming, slalom, missing input and landscape demos passed')
+
+const slalom = new Racer('racer', 'mix')
+for (let i = 0; i < 2462; i++) {
+  const tilt = [-1, 1, -1, -1, 1, 1, -1, 1, -1, 1, 1, -1, 1, -1, -1, 1, 1, -1][slalom.total] ?? 0
+  const pts = Array.from({ length: 33 }, (_, n) => ({
+    x: n === 11 ? 150 : 250,
+    y: 200 + (n === 11 ? -12 : 12) * tilt,
+    v: 1,
+  }))
+  slalom.frame = {
+    body: { cx: 200, cy: 200, S: 100, noseY: null },
+    pts,
+    hands: [],
+    cw: 400,
+    ch: 700,
+    now: (i * 1000) / 60,
+  }
+  if (step(slalom)) break
+}
+assert.equal(slalom.hits, 18)
+assert.equal(slalom.misses, 0)
+assert.equal(slalom.score, 40 + 45 + 50 + 55 + 8 * 60 + 6 * 120)

@@ -81,22 +81,28 @@ export function MiniResult({ result: r }: { result: R }) {
             <span className="text-[44px] font-black tabular-nums text-tomato">+{r.score}</span>
           </div>
           <div className="text-sm font-bold text-ink/70">
-            {r.game === 'boxing'
-              ? `パンチ ${r.correct}かい`
-              : r.game === 'daruma'
-                ? `すすんだ きょり ${r.correct} / ${r.total} ほ`
-                : r.game === 'jump'
-                  ? `とべた ハードル ${r.correct} / ${r.total}`
-                  : r.game === 'slash'
-                    ? `きった くだもの ${r.correct}こ`
-                    : r.game === 'keeper'
-                      ? `セーブ ${r.correct} / ${r.total}`
-                      : r.game === 'rhythm'
-                        ? `キャッチ ${r.correct} / ${r.total}`
-                        : `せいかい ${r.correct} / ${r.total}`}
+            {r.game === 'racer'
+              ? `くぐった わ ${r.correct} / ${r.total}`
+              : r.game === 'hoops'
+                ? `ゴール ${r.correct} / ${r.total}`
+                : r.game === 'boxing'
+                  ? `パンチ ${r.correct}かい`
+                  : r.game === 'daruma'
+                    ? `すすんだ きょり ${r.correct} / ${r.total} ほ`
+                    : r.game === 'jump'
+                      ? `とべた ハードル ${r.correct} / ${r.total}`
+                      : r.game === 'slash'
+                        ? `きった くだもの ${r.correct}こ`
+                        : r.game === 'keeper'
+                          ? `セーブ ${r.correct} / ${r.total}`
+                          : r.game === 'rhythm'
+                            ? `キャッチ ${r.correct} / ${r.total}`
+                            : `せいかい ${r.correct} / ${r.total}`}
             ・ベスト {r.best}
           </div>
-          <div className="mt-3"><League result={r} /></div>
+          <div className="mt-3">
+            <League result={r} />
+          </div>
           {r.harvest && (
             <div className="mt-3 flex justify-center gap-3 rounded-2xl bg-orange-50 p-3 text-lg font-black text-orange-800">
               <span>さいこう {r.harvest.bestCombo} コンボ</span>

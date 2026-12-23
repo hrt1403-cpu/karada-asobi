@@ -1,4 +1,6 @@
 export const parks = {
+  hoops: ['#752d95', '#ffae56', '#ef5025', '#ffdf58', 'サンセット コート'],
+  racer: ['#0e0632', '#492c9c', '#5237de', '#ffdf58', 'オーロラ かいどう'],
   boxing: ['#100835', '#633aa9', '#26145c', '#ffcd37', 'ほしぞら リング'],
   daruma: ['#603894', '#ffaf72', '#531339', '#ffe29b', 'さくらの さんどう'],
   jump: ['#096bea', '#63eaff', '#113c91', '#ffdf31', 'にじいろ スタジアム'],
@@ -223,21 +225,25 @@ export function panorama(id: Park) {
     bottom +
     '"/><rect width="1200" height="540" fill="url(#sky)"/>' +
     dot(540, 270, 340, 'url(#glow)') +
-    (id === 'boxing'
-      ? boxingRing()
-      : id === 'daruma'
-        ? hill('#a65082', 511, 35) + hill('#663f76', 597, 42)
-        : id === 'jump' || id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
-          ? outdoors(id)
-          : id === 'rhythm'
-            ? galaxy()
-            : id === 'bubble'
-              ? reef()
-              : id === 'mole'
-                ? forest()
-                : id === 'slash'
-                  ? festival()
-                  : arena(id === 'keeper')) +
+    (id === 'racer'
+      ? racerArt()
+      : id === 'hoops'
+        ? hoopsArt()
+        : id === 'boxing'
+          ? boxingRing()
+          : id === 'daruma'
+            ? hill('#a65082', 511, 35) + hill('#663f76', 597, 42)
+            : id === 'jump' || id === 'kick' || id === 'ski' || id === 'pop' || id === 'picnic'
+              ? outdoors(id)
+              : id === 'rhythm'
+                ? galaxy()
+                : id === 'bubble'
+                  ? reef()
+                  : id === 'mole'
+                    ? forest()
+                    : id === 'slash'
+                      ? festival()
+                      : arena(id === 'keeper')) +
     '</svg>'
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
 }
@@ -340,6 +346,69 @@ function boxingRing() {
  <rect x="256" y="40" width="190" height="67" rx="20" fill="#1b133b"/>` +
         repeat(4, (j) => dot(284 + j * 44, 74, 17, '#fffce1') + dot(284 + j * 44, 74, 63, 'url(#glow)')) +
         '</g>',
+    )
+  )
+}
+
+function hoopsArt() {
+  return (
+    dot(600, 340, 160, '#ffe892') +
+    dot(600, 340, 265, 'url(#glow)') +
+    repeat(40, (i) => {
+      const h = 50 + ((i * 137) % 205),
+        x = i * 31
+      return (
+        `<rect x="${x}" y="${540 - h}" width="34" height="${h}" fill="${i % 2 ? '#6f3881' : '#854683'}"/>` +
+        repeat(4, (j) => dot(x + 9 + (j % 2) * 12, 550 - h + Math.floor(j / 2) * 14, 3, '#ffd597'))
+      )
+    }) +
+    '<path d="M0 510H1200V900H0Z" fill="#321b60"/>' +
+    repeat(6, (i) => `<path d="M0 ${515 + i * 11}H1200" stroke="#ed7466" opacity=".46" stroke-width="3"/>`) +
+    '<path d="M0 900L375 585H825L1200 900Z" fill="#d05a54"/><path d="M360 900L540 585H660L840 900Z" fill="#88326b" stroke="#ffc48c" stroke-width="5"/>' +
+    repeat(
+      18,
+      (i) =>
+        `<path d="M${600 + (i - 9) * 89} 900L${600 + (i - 9) * 13} 585" stroke="#69254d" opacity=".4" stroke-width="3"/>`,
+    ) +
+    '<ellipse cx="600" cy="765" rx="310" ry="104" stroke="#fff1cc" fill="none" stroke-width="6"/>' +
+    repeat(
+      2,
+      (i) =>
+        `<g transform="translate(${i * 1200} 0) scale(${i ? -1 : 1} 1)"><path d="M370 557V230" stroke="#311947" stroke-width="13"/><rect x="305" y="177" width="130" height="67" rx="10" fill="#301e4d"/>` +
+        repeat(8, (j) => dot(326 + (j % 4) * 29, 196 + Math.floor(j / 4) * 28, 11, '#fff9cb')) +
+        dot(370, 212, 165, 'url(#glow)') +
+        '</g>',
+    )
+  )
+}
+
+function racerArt() {
+  return (
+    '<rect width="1200" height="900" fill="url(#sky)"/>' +
+    repeat(145, (i) =>
+      dot((i * 997) % 1200, (i * i * 37) % 510, i % 5 === 0 ? 2.7 : 1.2, i % 2 ? '#a1eaff' : '#ffffff'),
+    ) +
+    '<g transform="translate(630 204) rotate(-19)"><circle r="106" fill="url(#planet)"/><ellipse rx="191" ry="26" stroke="#ffc1ef" fill="none" stroke-width="9"/><ellipse rx="210" ry="32" stroke="#ae8bfa" fill="none" stroke-width="4"/><path d="M-106 0A106 106 0 0 1 106 0Z" fill="url(#planet)"/></g>' +
+    repeat(44, (i) => {
+      const x = i * 28,
+        y = 310 + ((i * 19) % 118)
+      return (
+        `<rect x="${x}" y="${y}" width="26" height="250" fill="#130b3d" stroke="#6933b5" stroke-width="2"/>` +
+        repeat(6, (k) =>
+          dot(x + 8 + (k % 2) * 10, y + 10 + Math.floor(k / 2) * 12, 2.4, i % 2 ? '#38ffe9' : '#ff70d7'),
+        )
+      )
+    }) +
+    '<path d="M0 425H1200V900H0Z" fill="#110939"/><path d="M509 407H691L1200 820V900H0V820Z" fill="#24135b"/>' +
+    repeat(
+      12,
+      (i) =>
+        `<path d="M${600 + (i - 5.5) * 16} 408L${600 + (i - 5.5) * 138} 900" stroke="#4c369e" stroke-width="3"/>`,
+    ) +
+    repeat(
+      2,
+      (i) =>
+        `<path d="M${i ? 692 : 508} 408L${i ? 1310 : -110} 900" stroke="${i ? '#28f6ff' : '#ff329d'}" stroke-width="11"/>`,
     )
   )
 }

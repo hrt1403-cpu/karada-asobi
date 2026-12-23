@@ -18,7 +18,19 @@ const parade = [
   [88, 91, 88, 84, 79, 84, 88, 91],
   [93, 91, 86, 83, 79, 83, 86, 88],
 ]
-export function fruitMusic() {
+const court = [
+  [72, 0, 76, 79, 0, 76, 81, 79],
+  [71, 0, 74, 0, 79, 0, 74, 71],
+  [69, 72, 76, 0, 81, 0, 79, 76],
+  [77, 0, 72, 69, 0, 72, 74, 0],
+]
+const pulse = [
+  [60, 67, 72, 79, 76, 67, 74, 72],
+  [59, 67, 71, 74, 79, 74, 71, 67],
+  [57, 64, 69, 76, 81, 76, 72, 69],
+  [53, 60, 65, 72, 77, 76, 72, 67],
+]
+export function fruitMusic(theme: 'fruit' | 'court' | 'race' = 'fruit') {
   const graph = audioOut()
   if (!graph) return
   const { ctx, out } = graph
@@ -50,12 +62,12 @@ export function fruitMusic() {
       }
       next = Math.max(next, now + 0.01)
       while (next < now + 0.18) {
-        const song = fast ? parade : grove,
+        const song = fast ? parade : theme === 'race' ? pulse : theme === 'court' ? court : grove,
           bar = Math.floor(index / 8) % song.length,
           k = index % 8
         const root = (fast ? [45, 41, 48, 43] : [48, 43, 45, 41, 48, 43, 41, 43])[bar]
         const lead = song[bar][k],
-          beat = 30 / (fast ? 152 : 112)
+          beat = 30 / (fast ? 152 : theme === 'race' ? 136 : theme === 'court' ? 124 : 112)
         note(lead, next, 0.37, 0.061, 'triangle')
         if (lead) note(lead + 12, next, 0.11, 0.018)
         if (k % 2 === 0) {

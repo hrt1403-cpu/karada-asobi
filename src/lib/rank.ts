@@ -36,7 +36,7 @@ export function category(game: MiniId, duo = false, song?: string) {
   return game === 'rhythm' ? 'rhythm-' + (song || 'twinkle') : duo ? game + '-duo' : game
 }
 export const boards =
-  /^(boxing|daruma|jump|kick|ski|picnic|pop|flight|reef|mole|slash|keeper|bubble|homerun|jump-duo|bubble-duo|rhythm-(twinkle|kaeru|jingle|joy|starry))$/
+  /^(boxing|racer|hoops|daruma|jump|kick|ski|picnic|pop|flight|reef|mole|slash|keeper|bubble|homerun|jump-duo|bubble-duo|rhythm-(twinkle|kaeru|jingle|joy|starry))$/
 export function valid(r: Challenge) {
   return (
     !!r &&

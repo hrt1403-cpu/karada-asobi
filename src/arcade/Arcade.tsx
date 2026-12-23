@@ -46,7 +46,7 @@ export function Arcade({ id, mode, duo = false, song }: { id: Park; mode: Mode; 
       ? 'jump'
       : id === 'daruma' || id === 'kick'
         ? 'knees'
-        : id === 'ski' || id === 'picnic'
+        : id === 'racer' || id === 'ski' || id === 'picnic'
           ? 'shoulders'
           : 'hands'
   const cam = useCameraPose(

@@ -12,6 +12,8 @@ import './hub.css'
 
 const groups: Record<string, MiniId[]> = {
   すべて: [
+    'hoops',
+    'racer',
     'boxing',
     'daruma',
     'jump',
@@ -28,9 +30,9 @@ const groups: Record<string, MiniId[]> = {
     'keeper',
     'slash',
   ],
-  スポーツ: ['boxing', 'jump', 'kick', 'ski', 'homerun', 'keeper'],
+  スポーツ: ['racer', 'hoops', 'boxing', 'jump', 'kick', 'ski', 'homerun', 'keeper'],
   かんたん: ['pop', 'bubble', 'picnic', 'mole'],
-  ぼうけん: ['daruma', 'flight', 'reef', 'slash', 'rhythm'],
+  ぼうけん: ['racer', 'daruma', 'flight', 'reef', 'slash', 'rhythm'],
   ふたり: ['jump', 'bubble'],
 }
 const languages: [Mode, string][] = [

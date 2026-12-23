@@ -9,6 +9,12 @@ import type { Lang } from '../data/actions'
 
 type Clip = MiniId | 'pair'
 const script: Record<Clip, string[]> = {
+  hoops: [
+    'むねの まえに りょうてを そろえてね！',
+    'ゴールに あわせて りょうてを うえに！',
+    'シュート！ てを さげて もういっかい！',
+  ],
+  racer: ['うちゅうを はしる レースだよ！', 'からだを みぎや ひだりに かたむけよう！', 'ひかる わを くぐってね！'],
   boxing: [
     'まわりを あけて りょうてを むねの まえに！',
     'ひかった ミットに やさしく パンチ！',
