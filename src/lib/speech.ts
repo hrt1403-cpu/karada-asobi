@@ -147,7 +147,7 @@ function playNext() {
   }
   try {
     const audio = (player ??= new Audio())
-    audio.src = './voice/ja/' + file + '.mp3?v=3'
+    audio.src = (import.meta.env?.DEV ? '/voice/ja/' : './voice/ja/') + file + '.mp3?v=3'
     audio.volume = o.volume
     audio.preservesPitch = true
     audio.playbackRate = o.rate / 0.9

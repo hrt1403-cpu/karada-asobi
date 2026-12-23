@@ -1,6 +1,6 @@
 import { TrackingNotice } from '../lib/useTracking'
 import { useEffect, useRef } from 'react'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { useCameraPose } from '../lib/useCameraPose'
 import { Align } from './Align'
 

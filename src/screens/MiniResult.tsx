@@ -2,7 +2,7 @@ import { League } from '../components/League'
 import { Replay } from '../components/Lesson'
 import { motion } from 'framer-motion'
 import { useEffect } from 'react'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { Confetti } from '../components/Confetti'
 
 import { WordPic } from '../components/MiniShell'
@@ -15,7 +15,7 @@ import { sfx } from '../lib/sfx'
 import { speak } from '../lib/speech'
 
 export function MiniResult({ result: r }: { result: R }) {
-  const { go, save } = useStore()
+  const { go, save, slashOnly } = useStore()
   const s = save.settings
   const info = MINI_INFO[r.game]
   useEffect(() => {
@@ -177,7 +177,7 @@ export function MiniResult({ result: r }: { result: R }) {
             もういちど
           </BigButton>
           <BigButton onClick={() => go({ name: 'minis' })} color="#4e5ace" className="text-xl">
-            ゲームいちらん
+            {slashOnly ? 'タイトルへ' : 'ゲームいちらん'}
           </BigButton>
         </div>
         {r.game === 'rhythm' && (
@@ -188,7 +188,7 @@ export function MiniResult({ result: r }: { result: R }) {
             ほかの きょく
           </button>
         )}
-        {r.newStickers.length > 0 && (
+        {!slashOnly && r.newStickers.length > 0 && (
           <button
             className="my-2 rounded-full bg-white/20 px-6 py-3 font-black"
             onClick={() => go({ name: 'stickers' })}

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect } from 'react'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { StickerIcon } from '../components/StickerIcon'
 import { Icon, IconButton } from '../components/ui'
 import { STICKERS } from '../data/stickers'

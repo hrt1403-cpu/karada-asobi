@@ -1,6 +1,6 @@
 import { League } from '../components/League'
 import { useState } from 'react'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { ParentGate } from '../components/ParentGate'
 import { FruitShow } from '../components/FruitShow'
 import { StickerIcon } from '../components/StickerIcon'

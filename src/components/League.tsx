@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import {
   publicTag,
   animals,
@@ -35,15 +35,24 @@ const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('')
 const label = (r: Row | Player) => nickname(r.name) + ' #' + r.tag.slice(-4).toUpperCase()
 
-export function League({ result }: { result?: MiniResult }) {
-  const { save, update, go } = useStore()
+export function League({ result, onPlay }: { result?: MiniResult; onPlay?: () => void }) {
+  const { save, update, go, slashOnly } = useStore()
+  const inviteFromLocation = () => {
+    const link = parseLink(location.hash)
+    return slashOnly && link?.board !== 'slash' ? null : link
+  }
   const club = save.club ?? emptyClub
   const me = club.players.find((p) => p.tag === club.active)
-  const [invite, setInvite] = useState(() => (result ? null : parseLink(location.hash)))
-  const [screen, show] = useState<'name' | 'board' | 'closed'>(!me ? 'name' : invite ? 'board' : 'closed')
+  const [invite, setInvite] = useState(() => (result ? null : inviteFromLocation()))
+  const [next, afterName] = useState<'play' | 'board' | 'closed'>('closed')
+  const [screen, show] = useState<'name' | 'board' | 'closed'>(
+    !me && (!onPlay || invite) ? 'name' : invite ? 'board' : 'closed',
+  )
   const [name, choose] = useState(() => Math.floor(Math.random() * colors.length * animals.length))
   const [board, select] = useState(
-    result ? category(result.game, !!result.team, result.song) : (invite?.board ?? 'boxing'),
+    result
+      ? category(result.game, !!result.team, result.song)
+      : (invite?.board ?? (slashOnly ? 'slash' : 'boxing')),
   )
   const [online, toggle] = useState(!!endpoint && !invite)
   const [action, setAction] = useState<'share' | 'post' | 'delete' | null>(null)
@@ -59,7 +68,7 @@ export function League({ result }: { result?: MiniResult }) {
   const mine = online ? table?.mine : local.find((row) => row.tag === me?.tag)
   useEffect(() => {
     function incoming() {
-      const r = parseLink(location.hash)
+      const r = inviteFromLocation()
       if (r) {
         setInvite(r)
         select(r.board)
@@ -95,7 +104,9 @@ export function League({ result }: { result?: MiniResult }) {
         },
       }
     })
-    show(invite ? 'board' : 'closed')
+    show(invite || next === 'board' ? 'board' : 'closed')
+    if (!invite && next === 'play') onPlay?.()
+    afterName('closed')
   }
   async function add() {
     const existing = club.players.find((p) => p.name === name)
@@ -162,7 +173,7 @@ export function League({ result }: { result?: MiniResult }) {
           location.origin + location.pathname + '#match=' + board + '.' + me.name + '.' + me.tag + '.' + score
         const text = title + 'で ' + score + 'ポイント！ きみも ちょうせん！'
         if (navigator.share) {
-          await navigator.share({ title: 'ミニゲームパーク', text, url })
+          await navigator.share({ title: slashOnly ? 'ことばスラッシュ' : 'ミニゲームパーク', text, url })
           notify('')
         } else {
           await navigator.clipboard.writeText(url)
@@ -191,9 +202,31 @@ export function League({ result }: { result?: MiniResult }) {
   }
   return (
     <>
+      {onPlay && (
+        <button
+          className="sliceGo"
+          onClick={() => {
+            if (me) onPlay()
+            else {
+              afterName('play')
+              show('name')
+            }
+          }}
+        >
+          ▶ あそぶ
+        </button>
+      )}
       <div className="leagueBar">
         {!result && <button onClick={() => show('name')}>⭐ {me ? nickname(me.name) : 'なまえ'} ▾</button>}
-        <button onClick={() => show('board')}>
+        <button
+          onClick={() => {
+            if (me) show('board')
+            else {
+              afterName('board')
+              show('name')
+            }
+          }}
+        >
           🏆 {result ? 'このゲームの ' : ''}ランキング{result && mine ? ' ・ ' + mine.rank + 'い' : ''}
         </button>
       </div>
@@ -206,8 +239,16 @@ export function League({ result }: { result?: MiniResult }) {
               aria-modal="true"
               aria-label={screen === 'name' ? 'なまえを えらぼう' : 'ランキング'}
             >
-              {me && (
-                <button className="leagueX" disabled={busy} onClick={close} aria-label="とじる">
+              {(me || onPlay) && (
+                <button
+                  className="leagueX"
+                  disabled={busy}
+                  onClick={() => {
+                    afterName('closed')
+                    close()
+                  }}
+                  aria-label="とじる"
+                >
                   ×
                 </button>
               )}
@@ -267,20 +308,24 @@ export function League({ result }: { result?: MiniResult }) {
               ) : (
                 <>
                   <h2>🏆 ランキング</h2>
-                  <select
-                    aria-label="きょうぎ"
-                    value={board}
-                    onChange={(e) => {
-                      setTable(null)
-                      select(e.target.value)
-                    }}
-                  >
-                    {games.map((g) => (
-                      <option key={g.key} value={g.key}>
-                        {g.title}
-                      </option>
-                    ))}
-                  </select>
+                  {slashOnly ? (
+                    <p>ことば スラッシュ</p>
+                  ) : (
+                    <select
+                      aria-label="きょうぎ"
+                      value={board}
+                      onChange={(e) => {
+                        setTable(null)
+                        select(e.target.value)
+                      }}
+                    >
+                      {games.map((g) => (
+                        <option key={g.key} value={g.key}>
+                          {g.title}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   {endpoint && (
                     <div className="leaguePick">
                       {['みんな', 'ともだち'].map((s, i) => (

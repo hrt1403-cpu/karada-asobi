@@ -1,6 +1,6 @@
 import type { Lang } from '../data/actions'
 import { useEffect, useState } from 'react'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { BigButton, Icon, IconButton, Modal } from '../components/ui'
 import { MINI_INFO, type MiniId } from '../lib/mini'
 
@@ -9,7 +9,7 @@ import { onVoices, speak, stopSpeech, speechSupported, voicesFor } from '../lib/
 import { emptySave, type Settings as S } from '../lib/storage'
 
 export function Settings() {
-  const { go, save, update } = useStore()
+  const { go, save, update, slashOnly } = useStore()
   const s = save.settings
   const [, setV] = useState(0)
   const [reset, setReset] = useState(false)
@@ -158,7 +158,7 @@ export function Settings() {
               onChange={(v) => set('facing', v)}
             />
           </Row>
-          <Row label="ミニゲームの画面">
+          <Row label="ゲームの画面">
             <Seg
               value={s.view}
               opts={[
@@ -169,8 +169,9 @@ export function Settings() {
             />
           </Row>
           <p className="pt-2 text-sm font-bold leading-relaxed text-ink/65">
-            端末を立てかけ、1.5〜2m
-            ほど離れて全身が映るとひざや体の傾きを使うゲームも遊べます。映像は端末内（MediaPipe）でのみ処理し、送信・保存はしません。
+            端末を立てかけ、1.5〜2m ほど離れて
+            {slashOnly ? '両手が映るようにしてください。' : '全身が映るとひざや体の傾きを使うゲームも遊べます。'}
+            映像は端末内（MediaPipe）でのみ処理し、送信・保存はしません。
           </p>
         </section>
 
@@ -191,12 +192,14 @@ export function Settings() {
             </div>
           </div>
           <h3 className="mt-5 font-black">ゲーム別ベストスコア</h3>
-          {Object.entries(MINI_INFO).map(([id, info]) => (
-            <div key={id} className="flex justify-between border-b py-2 font-bold">
-              <span>{info.title}</span>
-              <b>{save.miniBest?.[id as MiniId] ?? '—'}</b>
-            </div>
-          ))}
+          {Object.entries(MINI_INFO)
+            .filter(([id]) => !slashOnly || id === 'slash')
+            .map(([id, info]) => (
+              <div key={id} className="flex justify-between border-b py-2 font-bold">
+                <span>{info.title}</span>
+                <b>{save.miniBest?.[id as MiniId] ?? '—'}</b>
+              </div>
+            ))}
         </section>
 
         <section className="mt-4 rounded-[26px] bg-white p-4">
@@ -215,7 +218,9 @@ export function Settings() {
       {reset && (
         <Modal onClose={() => setReset(false)}>
           <h2 className="text-xl font-black">本当にリセットしますか？</h2>
-          <p className="mt-2 font-bold text-ink/70">名前・シール・ポイント・端末の記録が消えます。公開した記録は残り、取り消せなくなります。先にランキングで公開をやめてください。</p>
+          <p className="mt-2 font-bold text-ink/70">
+            名前・シール・ポイント・端末の記録が消えます。公開した記録は残り、取り消せなくなります。先にランキングで公開をやめてください。
+          </p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <BigButton onClick={() => setReset(false)} color="#6B7699" className="text-lg">
               やめる

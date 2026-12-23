@@ -48,9 +48,9 @@ export function emptySave(): SaveData {
   }
 }
 
-export function load(): SaveData {
+export function load(key=KEY): SaveData {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(key)
     if (!raw) return emptySave()
     const d = JSON.parse(raw)
     const base = emptySave()
@@ -60,8 +60,8 @@ export function load(): SaveData {
   }
 }
 
-export function persist(d: SaveData) {
-  try { localStorage.setItem(KEY, JSON.stringify(d)) } catch { /* storage unavailable: play continues without saving */ }
+export function persist(d: SaveData,key=KEY) {
+  try { localStorage.setItem(key, JSON.stringify(d)) } catch { /* storage unavailable: play continues without saving */ }
 }
 
 export function masteryScore(m?: Mastery) {

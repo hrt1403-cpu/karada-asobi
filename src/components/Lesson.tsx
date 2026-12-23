@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { BodyFigure } from './BodyFigure'
 import { type MiniId } from '../lib/mini'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { speak, stopSpeech } from '../lib/speech'
 import type { Lang } from '../data/actions'
 

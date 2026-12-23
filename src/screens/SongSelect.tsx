@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { Icon, IconButton, tapFx } from '../components/ui'
 import type { Mode } from '../data/stages'
 import { SONGS } from '../lib/songs'

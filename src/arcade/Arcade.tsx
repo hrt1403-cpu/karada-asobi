@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { MINI_INFO, saveMini } from '../lib/mini'
 import type { Mode } from '../data/stages'
 import { HandTracker } from '../lib/handTrack'

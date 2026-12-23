@@ -1,6 +1,6 @@
 import { HandTracker } from '../lib/handTrack'
 import { useEffect, useRef, useState } from 'react'
-import { useStore } from '../App'
+import { useStore } from '../session'
 import { MiniShell } from '../components/MiniShell'
 import { DIRECTIONS } from '../data/words'
 import type { Mode } from '../data/stages'
