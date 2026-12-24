@@ -202,7 +202,7 @@ export function Lesson({ id, title, onStart }: { id: Clip; title: string; onStar
           className="btn3d mt-2 w-full rounded-2xl bg-yellow-300 text-indigo-950 py-3 text-xl font-black"
           onClick={onStart}
         >
-          カメラを つける
+          {id === 'slash' ? 'はじめる' : 'カメラを つける'}
         </button>
       </div>
     </div>

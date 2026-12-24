@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useStore } from '../session'
 import movie from './phone-guide.mp4'
 import poster from './phone-poster.jpg'
 import './phoneGuide.css'
@@ -17,6 +18,36 @@ export function PhoneGuide({
   const clip = useRef<HTMLVideoElement>(null)
   const [paused, setPaused] = useState(true)
   const [failed, setFailed] = useState(false)
+  const { voice, volume } = useStore().save.settings
+  const [silent, setSilent] = useState(!voice || !volume)
+  useEffect(() => {
+    const video = clip.current
+    if (!video) return
+    video.volume = volume
+    video.muted = !voice || !volume
+    let active = true
+    void video.play().catch((error) => {
+      if (!active || error.name !== 'NotAllowedError') return
+      video.muted = true
+      setSilent(true)
+      void video.play().catch(() => setPaused(true))
+    })
+    return () => {
+      active = false
+      video.pause()
+    }
+  }, [voice, volume])
+
+  function toggleSound() {
+    const video = clip.current
+    if (!video) return
+    video.muted = !video.muted
+    setSilent(video.muted)
+    if (!video.muted) {
+      video.currentTime = 0
+      play()
+    }
+  }
   function play() {
     void clip.current?.play().catch(() => setPaused(true))
   }
@@ -28,17 +59,20 @@ export function PhoneGuide({
             ref={clip}
             src={movie}
             poster={poster}
-            autoPlay
-            muted
             playsInline
             loop
-            aria-label="スマホを台に立ててカメラを押し、1.5〜2メートル離れて両手を上げ、手を振ってスイカを切るお手本"
+            aria-label="スマホを台に立ててはじめるを押し、1.5〜2メートル離れて両手を上げ、手を振ってスイカを切るお手本"
             onPlaying={() => setPaused(false)}
             onPause={() => setPaused(true)}
             onError={() => setFailed(true)}
           />
           {!failed && (
             <div className="clipControls">
+              {volume > 0 && (
+                <button aria-label={silent ? 'おとを だす' : 'おとを けす'} onClick={toggleSound}>
+                  {silent ? '🔇' : '🔊'}
+                </button>
+              )}
               <button
                 aria-label={paused ? 'さいせい' : 'いちじていし'}
                 onClick={() => (paused ? play() : clip.current?.pause())}
@@ -67,10 +101,10 @@ export function PhoneGuide({
               <rect x="11" y="1" width="20" height="10" rx="3" fill="currentColor" />
               <circle cx="21" cy="20" r="8" stroke="white" strokeWidth="4" />
             </svg>
-            カメラを つける
+            はじめる
           </button>
           <p>
-            おうちの ひとと「許可」を おしてね。
+            おうちの ひとと カメラを「許可」してね。
             <br />
             周りに物がないか確認してください。映像は送信・保存しません。
           </p>
