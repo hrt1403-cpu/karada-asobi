@@ -1,0 +1,109 @@
+.phoneGuide {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  background: radial-gradient(ellipse at top, #6039ba, #1e104f 78%);
+  color: white;
+  text-align: center;
+  font-weight: 900;
+  padding: 12px;
+  container-type: inline-size;
+}
+.phoneGuide > div {
+  margin: auto;
+  width: min(100%, 900px);
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  gap: 12px;
+}
+.phoneGuide section {
+  width: min(100%, 420px);
+}
+.phoneGuide h2 {
+  font-size: clamp(19px, 5.8cqw, 28px);
+  line-height: 1.35;
+}
+.phoneGuide em {
+  font-style: normal;
+  color: #ffde58;
+}
+.phoneGuide svg {
+  margin: 10px auto 0;
+  width: min(100%, 53dvh);
+}
+.phoneGuide ol {
+  text-align: left;
+  counter-reset: guide;
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.phoneGuide li {
+  position: relative;
+  padding-left: 36px;
+  font-size: clamp(15px, 4.7cqw, 19px);
+  line-height: 1.35;
+}
+.phoneGuide li:before {
+  counter-increment: guide;
+  content: counter(guide);
+  position: absolute;
+  left: 0;
+  background: #81f8ea;
+  color: #271561;
+  width: 28px;
+  line-height: 28px;
+  text-align: center;
+  border-radius: 50%;
+}
+.phoneGuide small {
+  display: block;
+  color: #dedaff;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.phoneGuide button {
+  width: 100%;
+  border-radius: 28px;
+  background: #493597;
+  border: 2px solid #ab97ff;
+  min-height: 44px;
+}
+.phoneGuide button + button {
+  background: #ffdf45;
+  color: #29104a;
+  border-color: #fff38e;
+  box-shadow: 0 4px #f58125;
+  margin-top: 9px;
+  font-size: 20px;
+  min-height: 50px;
+}
+.phoneGuide p {
+  font-size: 12px;
+  margin-top: 11px;
+}
+.raiseArm {
+  transform-origin: 14px 0;
+  animation: liftHand 3s ease-in-out infinite;
+}
+@keyframes liftHand {
+  0%,
+  15%,
+  100% {
+    transform: rotate(85deg);
+  }
+  45%,
+  85% {
+    transform: rotate(0deg);
+  }
+}
+@container (min-width:650px) {
+  .phoneGuide > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .phoneGuide svg {
+    width: 100%;
+  }
+}

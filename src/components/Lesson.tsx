@@ -1,3 +1,4 @@
+import { PhoneGuide } from './PhoneGuide'
 import { PlayDemo } from '../arcade/PlayDemo'
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -81,7 +82,7 @@ export function Lesson({ id, title, onStart }: { id: Clip; title: string; onStar
     save: { settings: s },
     remote,
   } = useStore()
-  const [step, setStep] = useState(0),
+  const [step, setStep] = useState(id === 'slash' && !remote ? -1 : 0),
     [run, setRun] = useState(0)
   const start = useRef(onStart)
   start.current = onStart
@@ -116,6 +117,8 @@ export function Lesson({ id, title, onStart }: { id: Clip; title: string; onStar
     setRun((n) => n + 1)
     setStep(0)
   }
+  if (id === 'slash' && !remote && !text)
+    return <PhoneGuide rear={s.facing === 'environment'} replay={step >= 0} onDemo={replay} onStart={onStart} />
   return (
     <div
       className={
