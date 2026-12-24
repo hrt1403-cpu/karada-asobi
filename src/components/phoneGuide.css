@@ -21,48 +21,22 @@
 .phoneGuide section {
   width: min(100%, 420px);
 }
-.phoneGuide h2 {
-  font-size: clamp(19px, 5.8cqw, 28px);
-  line-height: 1.35;
+.phoneGuide video {
+  width: 100%;
+  max-height: 48dvh;
+  aspect-ratio: 6 / 5;
+  object-fit: contain;
+  border-radius: 20px;
 }
-.phoneGuide em {
-  font-style: normal;
-  color: #ffde58;
+.phoneGuide .clipControls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 6px;
 }
-.phoneGuide svg {
-  margin: 10px auto 0;
-  width: min(100%, 53dvh);
-}
-.phoneGuide ol {
-  text-align: left;
-  counter-reset: guide;
-  display: grid;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.phoneGuide li {
-  position: relative;
-  padding-left: 36px;
-  font-size: clamp(15px, 4.7cqw, 19px);
-  line-height: 1.35;
-}
-.phoneGuide li:before {
-  counter-increment: guide;
-  content: counter(guide);
-  position: absolute;
-  left: 0;
-  background: #81f8ea;
-  color: #271561;
-  width: 28px;
-  line-height: 28px;
-  text-align: center;
-  border-radius: 50%;
-}
-.phoneGuide small {
-  display: block;
-  color: #dedaff;
-  font-size: 14px;
-  margin-top: 3px;
+.phoneGuide .clipControls button {
+  width: 64px;
+  font-size: 24px;
 }
 .phoneGuide button {
   width: 100%;
@@ -71,7 +45,12 @@
   border: 2px solid #ab97ff;
   min-height: 44px;
 }
-.phoneGuide button + button {
+.phoneGuide .cameraGo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
   background: #ffdf45;
   color: #29104a;
   border-color: #fff38e;
@@ -84,26 +63,11 @@
   font-size: 12px;
   margin-top: 11px;
 }
-.raiseArm {
-  transform-origin: 14px 0;
-  animation: liftHand 3s ease-in-out infinite;
-}
-@keyframes liftHand {
-  0%,
-  15%,
-  100% {
-    transform: rotate(85deg);
-  }
-  45%,
-  85% {
-    transform: rotate(0deg);
-  }
-}
 @container (min-width:650px) {
   .phoneGuide > div {
     grid-template-columns: 1fr 1fr;
   }
-  .phoneGuide svg {
-    width: 100%;
+  .phoneGuide video {
+    max-height: calc(100dvh - 170px);
   }
 }
