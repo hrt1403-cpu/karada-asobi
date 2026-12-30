@@ -23,7 +23,16 @@ function orb(g: G, x: number, y: number, r: number, c: string[]) {
   oval(g, x, y, r, r, p)
   oval(g, x - r * 0.42, y - r * 0.58, r * 0.22, r * 0.1, '#ffffffbe', -0.55)
 }
-function fairy(g: G, x: number, y: number, r: number, id: number, t: number, hp: number) {
+function fairy(
+  g: G,
+  x: number,
+  y: number,
+  r: number,
+  id: number,
+  t: number,
+  hp: number,
+  face?: HTMLCanvasElement,
+) {
   g.save()
   g.translate(x, y)
   g.scale(r, r)
@@ -48,6 +57,16 @@ function fairy(g: G, x: number, y: number, r: number, id: number, t: number, hp:
     g.lineTo(0.48, -0.8)
     g.fill()
     oval(g, 0, -1.05, 0.1, 0.12, '#f35')
+  }
+  if (face && face.width) {
+    g.drawImage(face, -0.88, -0.88, 1.76, 1.76)
+    const glass = g.createRadialGradient(0, 0, 0.52, 0, 0, 0.88)
+    glass.addColorStop(0, '#30114c00')
+    glass.addColorStop(1, '#30114c60')
+    oval(g, 0, 0, 0.88, 0.88, glass)
+    oval(g, -0.48, -0.65, 0.21, 0.065, '#ffffffad', -0.6)
+    g.restore()
+    return
   }
   const blink = Math.cos(t * 2.6 + id) > 0.99 ? 0.16 : 1
   for (const s of [-1, 1]) {
@@ -88,6 +107,7 @@ export function aimDelta(angle: number, origin: number) {
   return Math.atan2(Math.sin(angle - origin), Math.cos(angle - origin))
 }
 export class Sky {
+  constructor(private faces: HTMLCanvasElement[] = []) {}
   time = 0
   score = 0
   hits = 0
@@ -116,7 +136,7 @@ export class Sky {
         const r = u * (e.hp > 1 ? 0.14 : 0.102) * Math.min(1, age * 4) * (0.94 + 0.15 * Math.sin(angle * 1.4))
         const x = w * (0.5 + 0.305 * Math.sin(angle) - this.aim.x)
         const y = h * (0.5 + 0.26 * Math.sin(angle * 1.73) - this.aim.y)
-        fairy(g, x, y, r * (t - e.flash < 0.12 ? 1.22 : 1), e.id, t, e.hp)
+        fairy(g, x, y, r * (t - e.flash < 0.12 ? 1.22 : 1), e.id, t, e.hp, this.faces[e.id % this.faces.length])
         return { x, y, r, e }
       })
       .filter((p) => p !== null)

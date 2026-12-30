@@ -1,3 +1,4 @@
+import { Booth, type Portrait } from './Booth'
 import { useState, useEffect, useRef } from 'react'
 import { useStore } from '../session'
 import { CameraError } from '../components/CameraScreens'
@@ -14,13 +15,21 @@ export function HuntArt() {
   return <canvas className="huntArt" width="400" height="210" ref={canvas} />
 }
 
-function Round({ exit, finish }: { exit: () => void; finish: (score: number, hits: number) => void }) {
+function Round({
+  exit,
+  finish,
+  faces,
+}: {
+  faces: Portrait[]
+  exit: () => void
+  finish: (score: number, hits: number) => void
+}) {
   const video = useRef<HTMLVideoElement>(null),
     surface = useRef<HTMLCanvasElement>(null)
   const [error, fail] = useState<CamError>()
   const [ready, show] = useState(false)
   const [retry, again] = useState(0)
-  const [sky] = useState(() => new Sky())
+  const [sky] = useState(() => new Sky(faces))
   const [hud, update] = useState({ score: 0, left: 30, combo: 0 })
   const held = useRef(false)
   const center = useRef<number[]>()
@@ -169,9 +178,32 @@ function Round({ exit, finish }: { exit: () => void; finish: (score: number, hit
 
 export function Hunt() {
   const { go } = useStore()
+  const faces = useRef<Portrait[]>([])
+  const [booth, showBooth] = useState(false)
+  function clearFaces() {
+    for (const face of faces.current) face.width = 0
+    faces.current.length = 0
+  }
+  useEffect(() => {
+    function leave() {
+      clearFaces()
+      showBooth(false)
+      start(false)
+    }
+    window.addEventListener('pagehide', leave)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      clearFaces()
+    }
+  }, [])
   const [playing, start] = useState(false)
   const [result, end] = useState<number[]>()
   function exit() {
+    clearFaces()
+    if (booth) {
+      showBooth(false)
+      return
+    }
     if (playing) {
       start(false)
       return
@@ -192,10 +224,12 @@ export function Hunt() {
       /* Direct taps still work. */
     }
     end(undefined)
+    showBooth(false)
     start(true)
   }
   function finish(score: number, hits: number) {
     start(false)
+    clearFaces()
     end([score, hits])
     sfx.fanfare()
   }
@@ -204,8 +238,10 @@ export function Hunt() {
       <div className="huntTop">
         <button onClick={exit}>‹ もどる</button>おうちハンター <span>✦</span>
       </div>
-      {playing ? (
-        <Round exit={exit} finish={finish} />
+      {booth ? (
+        <Booth faces={faces.current} exit={exit} begin={begin} />
+      ) : playing ? (
+        <Round faces={faces.current} exit={exit} finish={finish} />
       ) : (
         <section>
           <HuntArt />
@@ -223,13 +259,22 @@ export function Hunt() {
               おしっぱなしで れんしゃ！
             </p>
           )}
-          <button className="blast" onClick={begin}>
-            🟡 {result ? 'もういっかい' : 'はじめる'}
+          <button
+            className="blast"
+            onClick={() => {
+              unlockAudio()
+              sfx.tap()
+              end(undefined)
+              showBooth(true)
+            }}
+          >
+            📷 かおを とって あそぶ
           </button>
+          <button onClick={begin}>🟡 かおを とらずに あそぶ</button>
           <small>
-            プニを タッチしても うてるよ。たちどまって あそぼう。
+            とっていいか きいてね。たちどまって あそぼう。
             <br />
-            背面カメラと傾きセンサーを使います。映像は保存・送信しません。
+            顔はこの１回だけ使い、終了時に消します。保存・送信はしません。
           </small>
         </section>
       )}

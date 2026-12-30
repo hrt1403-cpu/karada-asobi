@@ -146,3 +146,99 @@
     padding: 5px 12px;
   }
 }
+.faceBooth,
+.faceTools,
+.faceSlots,
+.faceSnap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.faceBooth,
+.faceTools {
+  flex-direction: column;
+}
+.faceBooth {
+  margin: auto;
+  width: 100%;
+  gap: 22px;
+}
+.faceTools {
+  max-width: 400px;
+  width: 100%;
+}
+.faceTools h2 {
+  color: #fff37a;
+  font-size: clamp(17px, 4vmin, 24px);
+}
+.faceMirror {
+  position: relative;
+  width: min(76vw, 42dvh, 380px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 5px white,
+    0 0 0 12px #65ffe855,
+    0 0 44px #10fbd4aa;
+  overflow: hidden;
+  background: #150946;
+}
+.faceMirror video,
+.faceMirror span {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+}
+.faceSlots > span,
+.faceSlots button {
+  position: relative;
+  width: clamp(56px, 10vmin, 82px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #231651;
+  border: 3px dashed #b0a4fa;
+}
+.faceSlots button {
+  border: 3px solid #6dffe4;
+}
+.faceSlots canvas {
+  width: 100%;
+}
+.faceSlots b {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  background: #ae144e;
+  border-radius: 50%;
+  width: 24px;
+  border: 1px solid white;
+}
+.faceSnap button:first-child {
+  background: #d22766;
+}
+.faceTools .blast {
+  width: 94%;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .faceBooth {
+    flex-direction: row;
+  }
+  .faceMirror {
+    width: min(36vw, 65dvh);
+    flex: none;
+  }
+  .faceTools {
+    gap: 7px;
+  }
+  .hunt section .huntArt {
+    grid-row: 1/5;
+  }
+}
