@@ -1,3 +1,4 @@
+import { Hunt } from './hunt/Hunt'
 import { PaintBattle } from './paint/PaintBattle'
 import { Ctx, useSession } from './session'
 import { useState } from 'react'
@@ -28,6 +29,7 @@ export function App() {
           transition={{ duration: 0.18 }}
         >
           {remote && !('run' in screen) && screen.name !== 'settings' && <HandMenu />}
+          {screen.name === 'hunt' && <Hunt />}
           {screen.name === 'paint' && <PaintBattle />}
           {screen.name === 'stickers' && <StickerBook />}
           {screen.name === 'settings' && <Settings />}

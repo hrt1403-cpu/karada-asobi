@@ -1,3 +1,4 @@
+import { HuntArt } from '../hunt/Hunt'
 import { PaintArt } from '../paint/PaintBattle'
 import { League } from '../components/League'
 import { useState } from 'react'
@@ -153,6 +154,22 @@ export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
           </div>
         </div>
         <section className="shelf" aria-label="ゲームいちらん">
+          {['すべて', 'ぼうけん', 'かんたん'].includes(group) && (
+            <button
+              onClick={() => {
+                tapFx()
+                go({ name: 'hunt', mode, run: Date.now() })
+              }}
+            >
+              <span className="poster">
+                <HuntArt />
+              </span>
+              <span className="caption">
+                <strong>おうちハンター</strong>
+                {Icon.play(20)}
+              </span>
+            </button>
+          )}
           {(pair || group === 'すべて' || group === 'かんたん') && (
             <button
               onClick={() => {

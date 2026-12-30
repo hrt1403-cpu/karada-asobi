@@ -12,6 +12,7 @@ export type Screen =
   | { name: 'racer' | 'hoops' | 'boxing' | 'daruma' | 'kick' | 'ski' | 'picnic' | 'pop'; mode: Mode; run: number }
   | { name: 'flight' | 'reef'; mode: Mode; run: number }
   | { name: 'mole'; mode: Mode; run: number }
+  | { name: 'hunt'; mode: Mode; run: number }
   | { name: 'paint'; mode: Mode; run: number }
   | { name: 'slash'; mode: Mode; run: number }
   | { name: 'keeper'; mode: Mode; run: number }
@@ -43,9 +44,11 @@ export function useSession(slashOnly = false) {
   }
   const [save, setSave] = useState<SaveData>(() => load(storageKey))
   const [screen, setScreen] = useState<Screen>(() =>
-    !slashOnly && new URLSearchParams(location.search).get('game') === 'paint'
-      ? { name: 'paint', mode: 'en', run: Date.now() }
-      : { name: 'home' },
+    !slashOnly && new URLSearchParams(location.search).get('game') === 'hunt'
+      ? { name: 'hunt', mode: 'en', run: Date.now() }
+      : !slashOnly && new URLSearchParams(location.search).get('game') === 'paint'
+        ? { name: 'paint', mode: 'en', run: Date.now() }
+        : { name: 'home' },
   )
   const update = useCallback(
     (f: (d: SaveData) => SaveData) => {
