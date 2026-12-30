@@ -1,3 +1,4 @@
+import { PaintArt } from '../paint/PaintBattle'
 import { League } from '../components/League'
 import { useState } from 'react'
 import { useStore } from '../session'
@@ -152,6 +153,23 @@ export function MiniSelect({ mode, setMode }: { mode: Mode; setMode: (m: Mode) =
           </div>
         </div>
         <section className="shelf" aria-label="ゲームいちらん">
+          {(pair || group === 'すべて' || group === 'かんたん') && (
+            <button
+              onClick={() => {
+                tapFx()
+                go({ name: 'paint', mode, run: Date.now() })
+              }}
+            >
+              <span className="poster">
+                <PaintArt />
+                <span className="best">ふたり</span>
+              </span>
+              <span className="caption">
+                <strong>ペイントバトル</strong>
+                {Icon.play(20)}
+              </span>
+            </button>
+          )}
           {groups[group].map((id) => {
             const info = MINI_INFO[id]
             return (

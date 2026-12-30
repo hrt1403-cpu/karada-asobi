@@ -22,7 +22,7 @@ const MOCK = import.meta.env.DEV && new URLSearchParams(location.search).has('mo
  * topInset: in game view the camera frame is fitted into the area BELOW the question card.
  * (In camera view the overlay must match the full-screen video.)
  */
-export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false, duo=false, posture:'hands'|'shoulders'|'knees'|'jump'='hands') {
+export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame) => void, topInset = 0, menu = false, duo=false, posture:'hands'|'shoulders'|'knees'|'jump'='hands',paint=false) {
   const align = useAlign()
   const videoRef = useRef<HTMLVideoElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -97,9 +97,9 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
         return
       }
       if(duo){
-        const pair=pairFrame(poses,mirror,cw,ch,topInset)
+        const pair=pairFrame(poses,mirror,cw,ch,topInset,paint?vw/vh:0)
         const ready=align.check(undefined,mirror,vw/vh,now,pair.hint)
-        cb.current({hands:ready?pair.hands:[],body:null,pts:null,cw,ch,now})
+        cb.current({jumpers:paint?jumpLanes(poses,mirror,true):undefined,hands:ready?pair.hands:[],body:null,pts:null,cw,ch,now})
         return
       }
       const P = (i: number) => {
@@ -131,7 +131,7 @@ export function useCameraPose(facing: 'user' | 'environment', onFrame: (f: Frame
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [phase, facing, topInset,posture,duo])
+  }, [phase, facing, topInset,posture,duo,paint])
 
   return { tracking, duo, align, videoRef, boxRef, phase, err, loadPct, start }
 }

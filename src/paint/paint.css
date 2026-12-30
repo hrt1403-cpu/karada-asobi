@@ -1,0 +1,214 @@
+.paintArt {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.inkRoom {
+  background:
+    radial-gradient(ellipse at 0 40%, #912368, transparent 60%),
+    radial-gradient(ellipse at 100% 70%, #0a50a1, transparent 60%), #180e3e;
+  height: 100dvh;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-weight: 900;
+  text-align: center;
+}
+.inkTop,
+.inkHUD {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.inkTop button,
+.inkTop span,
+.finalPaint a {
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #fff2;
+}
+.paintStage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+  border-radius: 22px;
+  overflow: hidden;
+}
+.paintStage > video,
+.paintStage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.paintStage.playing,
+.finalPaint img {
+  background:
+    radial-gradient(#cac2dc 1px, transparent 1.5px) 0 0/17px 17px,
+    #fff9eb;
+  border: 4px solid white;
+}
+.paintStage.playing > video {
+  width: 18%;
+  height: 19%;
+  inset: auto auto 6px 41%;
+  z-index: 1;
+  border: 2px solid white;
+  border-radius: 14px;
+  object-fit: contain;
+  background: #251456;
+  opacity: 0.8;
+}
+.paintStage.rainbow {
+  animation: spectrum 1.4s infinite alternate;
+  box-shadow: 0 0 14px #fff8;
+}
+@keyframes spectrum {
+  0% {
+    border-color: #ffbe17;
+  }
+  50% {
+    border-color: #56ffdb;
+  }
+  100% {
+    border-color: #ef66ff;
+  }
+}
+.inkHUD {
+  font-size: clamp(18px, 3.5vmin, 33px);
+}
+.inkHUD b,
+.paintIntro span {
+  background: linear-gradient(#ff4583, #ca0754);
+  border-radius: 30px;
+  padding: 4px 12px;
+  border: 2px solid #fff8;
+}
+.inkHUD b:last-child,
+.paintIntro span:last-child {
+  background: linear-gradient(#048ee9, #184cc7);
+}
+.inkHUD b {
+  width: 34%;
+}
+.inkMessage {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #211644eb;
+  color: #fff581;
+  font-size: clamp(21px, 5vmin, 46px);
+  white-space: nowrap;
+  padding: 8px 20px;
+  border-radius: 36px;
+}
+.feverText {
+  top: 20%;
+}
+.paintIntro {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: clamp(10px, 2vh, 22px);
+  padding: 12px;
+  font-size: clamp(16px, 2.6vmin, 25px);
+}
+.paintIntro > * {
+  flex: none;
+}
+.paintIntro > :first-child {
+  margin-top: auto;
+}
+.paintIntro > :last-child {
+  margin-bottom: auto;
+}
+.paintIntro .paintArt {
+  width: min(100%, 62vh, 520px);
+  height: auto;
+  border-radius: 38px;
+  border: 4px solid #fff5;
+}
+.paintIntro h1 {
+  font-size: clamp(28px, 6vmin, 57px);
+  color: #fff577;
+  text-shadow:
+    0 4px #fa2860,
+    0 7px #411349;
+  transform: rotate(-3deg);
+}
+.paintIntro button {
+  background: linear-gradient(#fff887, #ffbd27);
+  border: 3px solid #fffab7;
+  box-shadow: 0 5px #f37622;
+  border-radius: 50px;
+  padding: 11px 25px;
+  color: #30114e;
+  font-size: 1.14em;
+}
+.paintIntro small {
+  font-size: 13px;
+}
+.finalPaint {
+  min-height: 0;
+}
+.finalPaint img {
+  max-height: 42vh;
+  max-width: 90%;
+  border-radius: 14px;
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  .paintStage .paintIntro {
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    gap: 9px;
+    padding: 4px;
+  }
+  .paintIntro .paintArt {
+    grid-row: 1/6;
+    width: 100%;
+  }
+  .paintIntro button {
+    padding: 5px 12px;
+  }
+  .inkRoom {
+    gap: 3px;
+    padding-block: 5px;
+  }
+}
+.gooFace {
+  animation: gooDance 2s infinite ease-in-out;
+  transform-origin: 105px 104px;
+}
+@keyframes gooDance {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(8deg);
+  }
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  .paintStage .paintIntro .paintArt {
+    margin: auto;
+  }
+  .finalPaint {
+    display: grid;
+    grid-template-columns: 50% 1fr;
+    justify-items: center;
+    align-items: center;
+    padding: 4px;
+  }
+  .finalPaint img {
+    grid-column: 1;
+    grid-row: 1/6;
+    max-height: 66vh;
+  }
+}

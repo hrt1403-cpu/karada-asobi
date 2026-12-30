@@ -1,3 +1,4 @@
+import { PaintBattle } from './paint/PaintBattle'
 import { Ctx, useSession } from './session'
 import { useState } from 'react'
 import { Arcade } from './arcade/Arcade'
@@ -27,6 +28,7 @@ export function App() {
           transition={{ duration: 0.18 }}
         >
           {remote && !('run' in screen) && screen.name !== 'settings' && <HandMenu />}
+          {screen.name === 'paint' && <PaintBattle />}
           {screen.name === 'stickers' && <StickerBook />}
           {screen.name === 'settings' && <Settings />}
           {(screen.name === 'home' || screen.name === 'minis') && <MiniSelect mode={mode} setMode={setMode} />}
