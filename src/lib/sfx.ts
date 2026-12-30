@@ -42,6 +42,7 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sin
 }
 
 export const sfx = {
+  zap() { tone(760, 0, .17, "triangle", .2, 145); tone(1200, .03, .09, "sine", .09, 460) },
   drive() { [110,165,330,660].forEach((f,i)=>tone(f,i*.045,.23,"triangle",.12)) },
   tap() { tone(660, 0, 0.08, 'triangle', 0.18) },
   success() {

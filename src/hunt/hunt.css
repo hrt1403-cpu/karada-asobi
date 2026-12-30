@@ -3,15 +3,6 @@
   height: 100%;
   display: block;
 }
-.huntRing {
-  transform-origin: 200px 106px;
-  animation: seek 3s ease-in-out infinite;
-}
-@keyframes seek {
-  50% {
-    transform: rotate(45deg) scale(0.86);
-  }
-}
 .hunt {
   height: 100dvh;
   display: flex;
@@ -57,7 +48,7 @@
   gap: clamp(10px, 2vh, 24px);
   font-size: clamp(18px, 3vmin, 24px);
 }
-.hunt section svg {
+.hunt section .huntArt {
   border-radius: 28px;
   border: 4px solid #c3aaff;
   width: min(100%, 60vh);
@@ -94,112 +85,43 @@
   padding: 3px 14px;
   border-radius: 30px;
 }
+
 .lens {
-  position: relative;
-  isolation: isolate;
   flex: 1;
-  width: min(100%, 980px);
-  min-height: 145px;
-  border-radius: 25px;
+  position: relative;
+  width: 100%;
+  min-height: 140px;
+  border-radius: 24px;
   overflow: hidden;
-  background: #09072a;
-  border: 3px solid #87ffe4;
-  box-shadow: 0 0 20px #4efffe55;
+  background: #160f3b;
+  border: 3px solid #74ffe3;
+  display: grid;
+  place-items: center;
 }
-.lens video {
+.lens video,
+.lens canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  position: absolute;
-  inset: 0;
-  object-fit: contain;
+  object-fit: cover;
 }
-.lens:before,
-.lens:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
+.lens canvas {
+  touch-action: none;
+  background: radial-gradient(transparent 50%, #210a4255);
 }
-.lens:before {
-  background: radial-gradient(transparent 47%, #14123880);
-}
-.lens:after {
-  height: 2px;
-  background: #65ffdf99;
-  box-shadow: 0 0 16px #65ffdf;
-  animation: sweep 4s linear infinite;
-}
-@keyframes sweep {
-  to {
-    transform: translateY(95vh);
-  }
-}
-.lens .lock,
-.starHit {
-  position: absolute;
-  transform: translate(-50%, -50%);
+.lens strong {
   z-index: 2;
-}
-.lens .lock {
-  width: 68px;
-  height: 68px;
-  display: grid;
-  place-content: center;
-  background: #27145288;
-  color: #ffef43;
-  font-size: 39px;
-  border: 3px solid white;
-  text-shadow: 0 3px #ff7900;
-  box-shadow:
-    0 0 0 4px #27f3da,
-    0 0 22px #00fddf;
-}
-.lock:before {
-  content: '';
-  position: absolute;
-  inset: -13px;
-  border: 5px dashed #fff;
-  border-radius: 50%;
-  animation: twirl 9s linear infinite;
-}
-@keyframes twirl {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.starHit i,
-.starHit b {
-  position: absolute;
-  display: block;
-}
-.starHit b {
-  font-size: 34px;
-  color: #fff850;
-  text-shadow: 0 0 12px #ff5c00;
-  animation: flyStar 0.8s ease-out both;
-}
-.starHit i:nth-child(even) b {
-  color: #71ffff;
-  font-size: 23px;
-  animation-duration: 0.63s;
-}
-@keyframes flyStar {
-  from {
-    transform: translate(-50%, -50%) scale(2);
-  }
-  to {
-    transform: translate(-50%, -145px) rotate(90deg);
-    opacity: 0;
-  }
-}
-.huntHint {
-  font-size: clamp(15px, 3vmin, 23px);
-  color: #ffed83;
 }
 .huntActions .blast {
   flex: 1;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.huntActions .blast:active {
+  box-shadow: none;
+  transform: translateY(4px);
 }
 @media (orientation: landscape) and (max-height: 540px) {
   .hunt {
@@ -213,8 +135,8 @@
     justify-items: center;
     gap: 7px;
   }
-  .hunt section svg {
-    grid-row: 1/6;
+  .hunt section .huntArt {
+    grid-row: 1/4;
     width: 100%;
   }
   .hunt section small {
@@ -223,11 +145,4 @@
   .hunt button {
     padding: 5px 12px;
   }
-}
-.viewfinder {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 3;
 }
